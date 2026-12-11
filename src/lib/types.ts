@@ -1,0 +1,100 @@
+export type TripType = "single" | "annual" | "inbound";
+
+export type CountryRegion =
+  | "pacific"
+  | "asia"
+  | "europe"
+  | "americas"
+  | "africa_middle_east";
+
+/** Annual Multitrip pricing tier, worked out from the destination's region. */
+export type AnnualRegion = "worldwide" | "worldwide_ex_americas" | "pacific_asia";
+
+export type PlanCode = "comprehensive" | "essentials" | "basic";
+
+export interface Country {
+  code: string;
+  name: string;
+  region: CountryRegion;
+}
+
+/** Body of POST /api/quotes. Values arrive as strings or numbers from the form. */
+export interface QuoteInput {
+  tripType?: string;
+  destinationCode?: string;
+  departDate?: string;
+  returnDate?: string;
+  maxTripDays?: number | string;
+  age?: number | string;
+  /** Optional. Must be one of PROMO_CODES (any case); its discount is taken off every price. */
+  promoCode?: string;
+}
+
+/** A quote row as stored in the database. */
+export interface QuoteRecord {
+  id: string;
+  trip_type: TripType;
+  destination_code: string | null;
+  /** Legacy: Inbound country of residence from before Inbound matched Single Trip. Always null for new quotes. */
+  residence_code: string | null;
+  /** Legacy: Annual Multitrip region from before it used a destination. Always null for new quotes. */
+  region: AnnualRegion | null;
+  max_trip_days: number | null;
+  start_date: string;
+  end_date: string;
+  traveller_age: number;
+  promo_code: string | null;
+  status: "draft" | "saved";
+  plan_code: PlanCode | null;
+  excess: number | null;
+  total_price_cents: number | null;
+  reference: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  created_at: string;
+  saved_at: string | null;
+}
+
+export interface PlanPrices {
+  code: PlanCode;
+  name: string;
+  /** Price in cents, keyed by excess amount in dollars. */
+  prices: Record<string, number>;
+}
+
+export interface BenefitRow {
+  key: string;
+  label: string;
+  limits: Partial<Record<PlanCode, string>>;
+}
+
+/** Response of GET /api/quotes/:id. */
+export interface QuoteResponse {
+  id: string;
+  tripType: TripType;
+  destination: Country | null;
+  maxTripDays: number | null;
+  startDate: string;
+  endDate: string;
+  age: number;
+  promoCode: string | null;
+  /** Percentage off for the promo code, e.g. 10. Null if there's no valid code. */
+  promoDiscountPercent: number | null;
+  status: "draft" | "saved";
+  saved: {
+    planCode: PlanCode;
+    excess: number;
+    totalPriceCents: number;
+    reference: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  } | null;
+  excessOptions: number[];
+  defaultExcess: number;
+  plans: PlanPrices[];
+  benefits: BenefitRow[];
+}
+
+export type FieldErrors = Record<string, string>;
