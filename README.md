@@ -18,3 +18,6 @@ Other scripts: `npm run build`, `npm start` (production, port 3100), `npm run li
 
 - The database file is `data/fakejet.db`. It is git-ignored and created on first request, along with the schema and the country seed data.
 - To reset all state, stop the server and delete the `data/` folder.
+
+## Tests
+Tests are located inside the playwright directory.
