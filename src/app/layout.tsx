@@ -25,9 +25,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <main className="container main">{children}</main>
         <footer className="site-footer">
-          <div className="container">
-            FakeJet Travel Insurance is a mock site for automated testing. No real cover is offered.
-          </div>
         </footer>
       </body>
     </html>
