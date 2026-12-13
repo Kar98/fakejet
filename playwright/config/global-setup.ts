@@ -4,8 +4,8 @@ import { Role, type UserStruct, activeRoles } from "./roles";
 import { type Page, chromium } from "@playwright/test";
 import path from "path";
 
-// Load .env before any env vars are read below
-config();
+// Load playwright/.env before any env vars are read below, whatever folder Playwright is started from
+config({ path: path.join(__dirname, "..", ".env") });
 
 // Set global vars
 /** Playwright environment */
@@ -158,7 +158,7 @@ async function globalSetup() {
   }
 
   // Read global vars
-  const configFilepath = `.env.${PW_ENV}`;
+  const configFilepath = path.join(__dirname, "..", `.env.${PW_ENV.toLowerCase()}`);
 
   /** If no config file is present, then errors can occur */
   if (existsSync(configFilepath)) {
@@ -181,11 +181,12 @@ async function globalSetup() {
    * Save the list of users that have been logged in to a file
    */
   // Will find all the users that require a log in as their authentication has not been set.
-  if (PW_DEBUG) console.log("activeRoles", activeRoles);
+  const debugFlag = PW_DEBUG === "true"
+  if (debugFlag) console.log("activeRoles", activeRoles);
   const needLogin = getRolesForLogin(activeRoles);
-  if (PW_DEBUG) console.log("Users that will need to have their authentication set", needLogin);
+  if (debugFlag) console.log("Users that will need to have their authentication set", needLogin);
   const usersThatWereLoggedIn = await setAuthenticationForRoles(needLogin);
-  if (PW_DEBUG) console.log("roles that have been set", usersThatWereLoggedIn);
+  if (debugFlag) console.log("roles that have been set", usersThatWereLoggedIn);
   // Save any bearer tokens to file
   saveToFile(PW_TOKEN_FILEPATH, usersThatWereLoggedIn);
   // After this line, all users in activeRoles can be assumed to be logged in

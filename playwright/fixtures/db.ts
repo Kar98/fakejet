@@ -4,7 +4,7 @@ import { PW_ENV } from "../config/global-setup";
 
 /** Mongo DB like class that does very basic read/write functionality into a flat json file. */
 export class Db {
-  private readonly basedir = "test-artifacts";
+  private readonly basedir = path.join(__dirname, "..", "test-artifacts");
   private readonly filepath = path.join(this.basedir, `${PW_ENV}.json`);
 
   constructor() {

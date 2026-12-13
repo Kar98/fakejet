@@ -2,7 +2,8 @@ import { config } from "dotenv";
 import { Role, activeRoles } from "./roles";
 import { PW_APIURL, PW_DEBUG, PW_ENV, PW_PAGEURL, PW_TOKEN_FILEPATH } from "./global-setup";
 import { existsSync, readFileSync } from "node:fs";
-config();
+import path from "node:path";
+config({ path: path.join(__dirname, "..", ".env") });
 
 interface FeatureFlags {
   /** Some details about this flag */

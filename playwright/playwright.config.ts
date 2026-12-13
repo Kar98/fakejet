@@ -3,7 +3,8 @@ import { devices } from "@playwright/test";
 import { config } from "dotenv";
 import path from "path";
 import { getEnvUrls } from "./config/global-setup";
-config();
+// Load playwright/.env whatever folder Playwright is started from (e.g. the VS Code extension uses the repo root)
+config({ path: path.join(__dirname, ".env") });
 
 // Don't throw here: editor tools (e.g. the VS Code Playwright extension) load this file without PW_ENV.
 // A test run without PW_ENV is still stopped by the check in config/global-setup.ts.
