@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 
 test.describe("Search / Trip Types", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("http://localhost:3000/");
+    await page.goto("/");
   });
 
   test("When booking a single trip with valid details, then the search results display correctly", async ({ page }) => {
@@ -30,7 +30,7 @@ test.describe("Search / Trip Types", () => {
     await page.getByRole("button", { name: "Get my quote" }).click();
 
     // Verify search results
-    await expect(page.locator("h1")).toHaveText("Your plan options");
+    await expect(page.getByRole("heading", { level: 1, name: "Your plan options" })).toBeVisible();
     await expect(page.locator("#summary-trip-type")).toHaveText("Single Trip");
     await expect(page.locator("#summary-destination")).toHaveText("New Zealand");
   });
@@ -52,13 +52,13 @@ test.describe("Search / Trip Types", () => {
     await page.getByLabel("Age of traveller").fill("35");
 
     // Max Days
-    await page.getByLabel("Max days per trip").selectOption({ label: "30" });
+    await page.getByLabel("Max days per trip").selectOption({ label: "30 days" });
 
     // Submit
     await page.getByRole("button", { name: "Get my quote" }).click();
 
     // Verify search results
-    await expect(page.locator("h1")).toHaveText("Your plan options");
+    await expect(page.getByRole("heading", { level: 1, name: "Your plan options" })).toBeVisible();
     await expect(page.locator("#summary-trip-type")).toHaveText("Annual Multitrip");
     await expect(page.locator("#summary-destination")).toHaveText("Fiji");
     await expect(page.locator("#summary-max-trip-days")).toHaveText("30 days");
@@ -84,7 +84,7 @@ test.describe("Search / Trip Types", () => {
     await page.getByRole("button", { name: "Get my quote" }).click();
 
     // Verify search results
-    await expect(page.locator("h1")).toHaveText("Your plan options");
+    await expect(page.getByRole("heading", { level: 1, name: "Your plan options" })).toBeVisible();
     await expect(page.locator("#summary-trip-type")).toHaveText("Inbound");
     // Inbound doesn't show destination in summary because it's always AU
   });
@@ -92,7 +92,7 @@ test.describe("Search / Trip Types", () => {
 
 test.describe("Promo Code", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("http://localhost:3000/");
+    await page.goto("/");
   });
 
   test("When applying a valid promo code, then the discount is successfully applied to the booking", async ({ page }) => {
@@ -111,19 +111,19 @@ test.describe("Promo Code", () => {
 
     // Add Promo Code
     await page.getByRole("button", { name: "Add Promo Code" }).click();
-    await page.getByLabel("Promo code").fill("KABLAMO");
+    await page.getByLabel("Promo code").fill("WEBJET");
 
     await page.getByRole("button", { name: "Get my quote" }).click();
 
     // Verify promo code applied
-    await expect(page.locator("#summary-promo-code")).toContainText("KABLAMO");
+    await expect(page.locator("#summary-promo-code")).toContainText("WEBJET");
     await expect(page.locator("#summary-promo-discount")).toBeVisible();
   });
 });
 
 test.describe("Destination Autocomplete", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("http://localhost:3000/");
+    await page.goto("/");
   });
 
   test("When typing characters in the destination input, then the destination autocomplete dropdown displays matching locations", async ({ page }) => {
@@ -151,7 +151,7 @@ test.describe("Destination Autocomplete", () => {
 
 test.describe("Quote / Pricing", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("http://localhost:3000/");
+    await page.goto("/");
   });
 
   test("When completing the booking steps, then the final quote matches the expected amount", async ({ page }) => {
@@ -171,15 +171,14 @@ test.describe("Quote / Pricing", () => {
     await page.getByRole("button", { name: "Get my quote" }).click();
 
     // Verify quote amounts are displayed
-    await expect(page.locator("h1")).toHaveText("Your plan options");
+    await expect(page.getByRole("heading", { level: 1, name: "Your plan options" })).toBeVisible();
     
-    // Check that plans are displayed with prices
-    const standardPlanPrice = page.locator("#plan-standard-price");
-    await expect(standardPlanPrice).toBeVisible();
-    await expect(standardPlanPrice).toContainText("$");
-    
-    const comprehensivePlanPrice = page.locator("#plan-comprehensive-price");
-    await expect(comprehensivePlanPrice).toBeVisible();
-    await expect(comprehensivePlanPrice).toContainText("$");
+    // Expected prices (src/lib/pricing.ts): New Zealand is in the Pacific region at $4.50/day,
+    // and the trip is 8 days inclusive, so Comprehensive = 8 × $4.50 = $36.00.
+    // Age 30 has no loading, and the default $200 excess has no adjustment.
+    // Essentials is 0.75 and Basic is 0.55 of the Comprehensive price.
+    await expect(page.locator("#plan-comprehensive-price")).toHaveText("$36.00");
+    await expect(page.locator("#plan-essentials-price")).toHaveText("$27.00");
+    await expect(page.locator("#plan-basic-price")).toHaveText("$19.80");
   });
 });

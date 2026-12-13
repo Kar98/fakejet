@@ -4,6 +4,9 @@ import { Role, type UserStruct, activeRoles } from "./roles";
 import { type Page, chromium } from "@playwright/test";
 import path from "path";
 
+// Load .env before any env vars are read below
+config();
+
 // Set global vars
 /** Playwright environment */
 export const PW_ENV = process.env.PW_ENV!;
@@ -18,24 +21,38 @@ export const PW_APIURL = process.env.PW_APIURL!;
 /** File where the tokens are stored for authentication */
 export const PW_TOKEN_FILEPATH = path.join(__dirname, `${PW_ENV}.tokens.json`);
 
-config();
-
 // TODO: Set the homepage and base API details
 enum Homepage {
-  LOCAL = "http://localhost:8080",
+  LOCAL = "http://localhost:3100",
   DEV = "https://www.kablamo.com.au",
-  UAT = "https://www.kablamo.com.au",
-  TRN = "https://www.kablamo.com.au",
+  UAT = "https://www.kablamo.com.au1",
+  TRN = "https://www.kablamo.com.au2",
 }
 
 enum HomeApi {
-  LOCAL = "http://localhost:8080/v1",
+  LOCAL = "http://localhost:3100/api",
   DEV = "https://pokeapi.co/api/v2/",
-  UAT = "https://pokeapi.co/api/v2/",
-  TRN = "https://pokeapi.co/api/v2/",
+  UAT = "https://pokeapi.co/api/v2/1",
+  TRN = "https://pokeapi.co/api/v2/2",
 }
 
 //#region config setup
+
+/** Returns the front end and API base URLs for an environment (local, dev, uat, trn) */
+export function getEnvUrls(env: string) {
+  switch (env.toLowerCase()) {
+    case "local":
+      return { page: Homepage.LOCAL, api: HomeApi.LOCAL };
+    case "dev":
+      return { page: Homepage.DEV, api: HomeApi.DEV };
+    case "uat":
+      return { page: Homepage.UAT, api: HomeApi.UAT };
+    case "trn":
+      return { page: Homepage.TRN, api: HomeApi.TRN };
+    default:
+      throw new Error(`Invalid environment var '${env.toLowerCase()}'`);
+  }
+}
 
 /** Generates a log name that the log.log() messages to written to */
 function generateLogname() {
@@ -95,8 +112,8 @@ async function setAuthenticationForRoles(roles: Role[]) {
   for (const role of roles) {
     // Check if a username and password have been assigned to the user. If not, print to console.
     const roleAsString = `${Role[role]}`; // Role name in string form
-    let username = envvars[`${roleAsString}_USERNAME`];
-    let password = envvars[`${roleAsString}_PASSWORD`];
+    const username = envvars[`${roleAsString}_USERNAME`];
+    const password = envvars[`${roleAsString}_PASSWORD`];
     if (username === undefined || password === undefined) {
       console.log(`${roleAsString} did not have a username and password. No log in will be done for that role`);
       continue;
@@ -149,26 +166,9 @@ async function globalSetup() {
   } else {
     console.log(`Could not load the config file ${configFilepath}`);
   }
-  switch (PW_ENV.toLowerCase()) {
-    case "local":
-      process.env.PW_PAGEURL = Homepage.LOCAL;
-      process.env.PW_APIURL = HomeApi.LOCAL;
-      break;
-    case "dev":
-      process.env.PW_PAGEURL = Homepage.DEV;
-      process.env.PW_APIURL = HomeApi.DEV;
-      break;
-    case "uat":
-      process.env.PW_PAGEURL = Homepage.UAT;
-      process.env.PW_APIURL = HomeApi.UAT;
-      break;
-    case "trn":
-      process.env.PW_PAGEURL = Homepage.TRN;
-      process.env.PW_APIURL = HomeApi.TRN;
-      break;
-    default:
-      throw new Error(`Invalid environment var '${PW_ENV.toLowerCase()}'`);
-  }
+  const urls = getEnvUrls(PW_ENV);
+  process.env.PW_PAGEURL = urls.page;
+  process.env.PW_APIURL = urls.api;
 
   console.log(`*** ${PW_ENV} environment ***`);
   // *CORE_CHECKS*
