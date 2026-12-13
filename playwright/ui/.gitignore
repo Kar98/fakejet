@@ -1,0 +1,31 @@
+# See https://help.github.com/ignore-files/ for more about ignoring files.
+
+# macOS
+.DS_Store
+
+# editor config
+.idea
+.vscode/*
+!.vscode/settings.json
+
+# node
+dist
+node_modules/
+
+# env
+.env
+.env.dev
+.env.uat
+.env.trn
+config/*tokens.json
+
+# Test folders
+storage-state/
+test-results/
+test-reports/
+test-logs/
+test-artifacts/
+playwright-reports/
+
+# Debugging
+tests/debug.spec.ts

@@ -1,0 +1,21 @@
+{
+  "name": "playwright-boilerplate",
+  "version": "1.0.0",
+  "description": "QA team playwright template for starting new projects",
+  "main": "index.js",
+  "scripts": {
+    "regression": "npx playwright test --grep-invert \"@bug|@testdata|@debug\" --reporter=html,line"
+  },
+  "keywords": [],
+  "author": "Kablamo",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "latest",
+    "@types/node": "latest",
+    "typescript": "^5.3.3",
+    "typescript-logging": "^1.0.1"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.1"
+  }
+}
