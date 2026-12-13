@@ -4,7 +4,8 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { randomInt, randomUUID } from "node:crypto";
 import { COUNTRIES } from "./countries";
-import type { Country, QuoteRecord } from "./types";
+import { POPULAR_DESTINATIONS_SEED } from "./popular-destinations";
+import type { Country, PopularDestinationGroup, QuoteRecord } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "fakejet.db");
@@ -14,6 +15,14 @@ CREATE TABLE IF NOT EXISTS countries (
   code TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   region TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS popular_destinations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_name TEXT NOT NULL,
+  group_position INTEGER NOT NULL,
+  position INTEGER NOT NULL,
+  country_code TEXT NOT NULL REFERENCES countries(code),
+  label TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS quotes (
   id TEXT PRIMARY KEY,
@@ -47,21 +56,38 @@ function open(): DatabaseSync {
   // Databases created before promo codes existed lack the column.
   const columns = db.prepare("PRAGMA table_info(quotes)").all() as { name: string }[];
   if (!columns.some((c) => c.name === "promo_code")) db.exec("ALTER TABLE quotes ADD COLUMN promo_code TEXT");
-  const { n } = db.prepare("SELECT COUNT(*) AS n FROM countries").get() as { n: number };
+  // Add any seed countries the database doesn't have yet, so existing databases pick up new ones.
+  const insertCountry = db.prepare("INSERT OR IGNORE INTO countries (code, name, region) VALUES (?, ?, ?)");
+  db.exec("BEGIN");
+  for (const c of COUNTRIES) insertCountry.run(c.code, c.name, c.region);
+  db.exec("COMMIT");
+  // The popular list is seeded once; after that the table is the configuration.
+  const { n } = db.prepare("SELECT COUNT(*) AS n FROM popular_destinations").get() as { n: number };
   if (n === 0) {
-    const insert = db.prepare("INSERT INTO countries (code, name, region) VALUES (?, ?, ?)");
+    const insert = db.prepare(
+      "INSERT INTO popular_destinations (group_name, group_position, position, country_code, label) VALUES (?, ?, ?, ?, ?)",
+    );
     db.exec("BEGIN");
-    for (const c of COUNTRIES) insert.run(c.code, c.name, c.region);
+    POPULAR_DESTINATIONS_SEED.forEach((g, gi) =>
+      g.items.forEach((item, i) => insert.run(g.group, gi, i, item.code, item.label)),
+    );
     db.exec("COMMIT");
   }
   return db;
 }
 
+/** Bump when the schema or seeding changes, so a connection kept across dev hot reloads is set up again. */
+const SETUP_VERSION = 2;
+
 // Reuse one connection across dev hot reloads.
-const globalForDb = globalThis as unknown as { fakejetDb?: DatabaseSync };
+const globalForDb = globalThis as unknown as { fakejetDb?: DatabaseSync; fakejetDbVersion?: number };
 
 export function db(): DatabaseSync {
-  globalForDb.fakejetDb ??= open();
+  if (!globalForDb.fakejetDb || globalForDb.fakejetDbVersion !== SETUP_VERSION) {
+    globalForDb.fakejetDb?.close();
+    globalForDb.fakejetDb = open();
+    globalForDb.fakejetDbVersion = SETUP_VERSION;
+  }
   return globalForDb.fakejetDb;
 }
 
@@ -75,6 +101,27 @@ export function searchCountries(q: string, exclude: string[], limit = 8): Countr
     (c) => !c.name.toLowerCase().startsWith(term) && c.name.toLowerCase().includes(term),
   );
   return [...prefix, ...contains].slice(0, limit);
+}
+
+/** The popular destinations list, grouped by region, in display order. Rows whose country is missing are skipped. */
+export function getPopularDestinations(): PopularDestinationGroup[] {
+  const rows = db()
+    .prepare(
+      `SELECT p.group_name, p.label, c.code, c.name, c.region
+       FROM popular_destinations p JOIN countries c ON c.code = p.country_code
+       ORDER BY p.group_position, p.group_name, p.position, p.id`,
+    )
+    .all() as unknown as { group_name: string; label: string; code: string; name: string; region: Country["region"] }[];
+  const groups: PopularDestinationGroup[] = [];
+  for (const r of rows) {
+    let group = groups.at(-1);
+    if (group?.name !== r.group_name) {
+      group = { name: r.group_name, destinations: [] };
+      groups.push(group);
+    }
+    group.destinations.push({ label: r.label, country: { code: r.code, name: r.name, region: r.region } });
+  }
+  return groups;
 }
 
 export function getCountry(code: string | null | undefined): Country | null {

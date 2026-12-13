@@ -16,8 +16,7 @@ export async function POST(request: Request) {
   const input = await readJson<QuoteInput>(request);
   if (!input) return validationError({ form: "Request body must be JSON" });
 
-  // Australia is never a valid destination you can choose; Inbound sets it itself.
-  const known = (code: string) => code.toUpperCase() !== "AU" && getCountry(code.toUpperCase()) !== null;
+  const known = (code: string) => getCountry(code.toUpperCase()) !== null;
   const errors = validateQuote(input, known);
   if (Object.keys(errors).length > 0) return validationError(errors);
 

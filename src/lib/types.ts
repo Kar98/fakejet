@@ -18,6 +18,17 @@ export interface Country {
   region: CountryRegion;
 }
 
+/** One group (region column) of GET /api/popular-destinations. */
+export interface PopularDestinationGroup {
+  name: string;
+  destinations: {
+    /** Text shown in the list and put in the Destination field, e.g. "England". */
+    label: string;
+    /** The country the quote is for, e.g. GB for "England". */
+    country: Country;
+  }[];
+}
+
 /** Body of POST /api/quotes. Values arrive as strings or numbers from the form. */
 export interface QuoteInput {
   tripType?: string;

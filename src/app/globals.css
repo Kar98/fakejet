@@ -246,6 +246,60 @@ select[aria-invalid="true"] {
   background: #e9f2fc;
 }
 
+/* Popular destinations panel (Destination field) */
+.popular-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  width: min(880px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow-y: auto;
+  margin-top: 4px;
+  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.popular-title {
+  margin: 0 0 16px;
+  font-weight: 700;
+}
+
+.popular-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 24px;
+}
+
+.popular-groups ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.popular-groups li {
+  padding: 8px 4px;
+  color: #444b55;
+}
+
+.popular-groups li[role="option"] {
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.popular-groups li[role="option"][aria-selected="true"],
+.popular-groups li[role="option"]:hover {
+  background: #e9f2fc;
+}
+
+.popular-groups li.popular-group-name {
+  font-weight: 700;
+  color: var(--error);
+}
+
 /* Plan options */
 .summary {
   display: flex;

@@ -1,6 +1,9 @@
 import type { Country } from "./types";
 
-/** Seed list for the countries table. Australia is included but excluded from searches with ?exclude=AU. */
+/**
+ * Seed list for the countries table. Rows missing from the database are added on startup.
+ * The cruise entries aren't countries but are chosen and priced like one; they use made-up codes.
+ */
 export const COUNTRIES: Country[] = [
   // Pacific
   { code: "AU", name: "Australia", region: "pacific" },
@@ -13,6 +16,9 @@ export const COUNTRIES: Country[] = [
   { code: "PG", name: "Papua New Guinea", region: "pacific" },
   { code: "CK", name: "Cook Islands", region: "pacific" },
   { code: "PF", name: "French Polynesia", region: "pacific" },
+  // Cruises
+  { code: "CRUISE-AU", name: "Australia - Domestic Cruise", region: "pacific" },
+  { code: "CRUISE-SWP", name: "South West Pacific Cruise", region: "pacific" },
   // Asia
   { code: "ID", name: "Indonesia", region: "asia" },
   { code: "JP", name: "Japan", region: "asia" },
