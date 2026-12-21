@@ -17,7 +17,7 @@ You will need to have 2 .env files set up. These are:
 - .env
 - .env.$env
 
-Where $env is the environment you want to run in. If you want to run in dev, then it would be .env.dev
+Where $env is the environment you want to run in (local, dev or sit). If you want to run in dev, then it would be .env.dev
 See .env.example for a list of all the environment variables that need to be set for this.
 
 To add extra users, you will need to first add a role in roles.ts. The login feature works by using the name of the Role and then appending _USERNAME or _PASSWORD at the end. So if you wanted to have a user called ADMIN, then you would add to the Roles enum ADMIN. Then in your .env file you would add 2 lines:
@@ -31,6 +31,21 @@ Then add the role to the activeRoles array and the framework will automatically 
 ## Log in setup
 
 Because this is a generic template, you will need to set up how your application will log in. There is a dummy login loop set up in the global-setup, under the title *SET_USER_STATE*. If you search for this, you will see where its been implmented. You will need to edit this section with however your application does its login process.
+
+# Environments
+`PW_ENV` picks the environment: `local`, `dev` or `sit`.
+
+| PW_ENV | Site |
+| --- | --- |
+| local | http://localhost:3100 (`npm run dev` in the repo root) |
+| dev | Cloud Run, `main` branch |
+| sit | Cloud Run, `sit` branch |
+
+The URLs live in `ENVIRONMENTS` in config/global-setup.ts. After the first deploy of DEV or SIT, paste the URL the deploy script prints there. `PW_BASEURL` overrides the URL for one run, for example to point at a different deployment.
+
+Before any test runs, the global setup calls `GET /api/health` on that URL and stops the run if the site can't be reached or says it's a different environment. The first line of the output shows the environment, URL and deployed commit.
+
+Data on DEV and SIT is kept across deploys, so users created there stay. Don't run tests while that environment is being deployed: writes during the switchover can be lost.
 
 # Run
 The template will run provided at least 1 user has been defined in the setup section. This will give you an idea about how it's setup.

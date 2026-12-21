@@ -1,7 +1,7 @@
 # FakeJet Travel Insurance (local test site)
 
 A mock Australian travel insurance quote site, used as the system under test for a Playwright
-framework. It runs locally only, and prices and benefits are placeholders.
+framework. Prices and benefits are placeholders.
 
 Stack: Next.js 16 (App Router, TypeScript), SQLite via Node's built-in `node:sqlite` (Node 22.13+).
 
@@ -39,5 +39,56 @@ API (JSON; the session cookie is set and read automatically):
 | `GET /api/auth/me` | none | 200 `{ user }`, where `user` is null when logged out |
 | `GET /api/account/quotes` | none | 200 `{ quotes }`, newest first; 401 when logged out |
 
+## Environments
+
+| Environment | Runs from | Where |
+| --- | --- | --- |
+| local | your working copy | `npm run dev`, http://localhost:3100 |
+| DEV | `main` branch | Cloud Run service `fakejet-dev` |
+| SIT | `sit` branch | Cloud Run service `fakejet-sit` |
+
+`GET /api/health` returns `{ status, env, commit }`, so you can see which environment and commit a URL is running. The Playwright setup checks it before every run.
+
+### Deploying to GCP (manual)
+
+One-time setup, with the [gcloud CLI](https://cloud.google.com/sdk/docs/install):
+
+```bash
+gcloud auth login
+gcloud config set project <your-project-id>
+npm run gcp:setup
+```
+
+`scripts/gcp-setup.sh` turns on the APIs, creates the `<project>-fakejet-db` bucket for database backups, and creates the `fakejet-run` service account the services run as. It's safe to run again.
+
+Then deploy from the matching branch:
+
+```bash
+git switch main && npm run deploy:dev
+git switch sit  && npm run deploy:sit
+```
+
+`scripts/deploy.sh` refuses to deploy from the wrong branch or with uncommitted changes (`ALLOW_DIRTY=1` overrides). It uploads the source, Cloud Build builds the `Dockerfile`, and the service URL is printed at the end. The region defaults to `australia-southeast1`; set `GCP_REGION`, `GCP_PROJECT` or `GCP_BUCKET` to change them.
+
+The services allow unauthenticated access. If your organization's policy blocks public Cloud Run services, the deploy finishes but the URL returns 403.
+
+### Data on DEV and SIT
+
+Each environment keeps its data across deploys and idle shutdowns. The database is still SQLite on the Cloud Run instance's in-memory disk, but [Litestream](https://litestream.io) backs up every change to `gs://<project>-fakejet-db/<env>` about once a second, and restores it before the app starts on a new instance (`docker/entrypoint.sh`, `docker/litestream.yml`).
+
+- **Don't run tests during a deploy.** For a few seconds the old and new instances both run. Anything the old one saves after the new one has restored is lost. Nothing is corrupted.
+- If an instance crashes outright, up to the last second of writes can be lost. A normal stop backs up everything first.
+- The bucket keeps every backup file (old ones aren't cleaned up; see `docker/litestream.yml`). They're a few KB each, so this costs very little.
+- Each service runs at most one instance, and the CPU stays on while an instance is up so backups run between requests. You pay for an instance for as long as it's running, including up to about 15 minutes idle before Cloud Run stops it.
+- **Resetting an environment** (DEV shown): stop the service before touching its backup. If the folder is deleted while an instance is running and that instance saves anything afterwards, the backup is left incomplete, and from then on every new instance starts empty without any error.
+  ```bash
+  gcloud run services delete fakejet-dev --region australia-southeast1
+  sleep 30   # let the instance finish its last backup and stop
+  gcloud storage rm -r gs://<project>-fakejet-db/dev
+  npm run deploy:dev
+  ```
+  The same steps fix an environment that has stopped keeping its data.
+- A local `docker run` of the image skips Litestream unless `LITESTREAM_REPLICA_URL` is set, so its data goes when the container stops.
+
 ## Tests
-Tests are located inside the playwright directory.
+Tests are located inside the playwright directory. See [playwright/README.md](playwright/README.md) for running them against each environment.

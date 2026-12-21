@@ -4,6 +4,9 @@
   "description": "QA team playwright template for starting new projects",
   "main": "index.js",
   "scripts": {
+    "test:local": "PW_ENV=local playwright test",
+    "test:dev": "PW_ENV=dev playwright test",
+    "test:sit": "PW_ENV=sit playwright test",
     "regression": "npx playwright test --grep-invert \"@bug|@testdata|@debug\" --reporter=html,line"
   },
   "keywords": [],

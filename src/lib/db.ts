@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS sessions (
 function open(): DatabaseSync {
   mkdirSync(DATA_DIR, { recursive: true });
   const db = new DatabaseSync(DB_PATH);
+  // On Cloud Run, Litestream (docker/entrypoint.sh) briefly locks the database to back it up. Wait for it rather
+  // than failing the write.
+  db.exec("PRAGMA busy_timeout = 5000;");
   db.exec("PRAGMA journal_mode = WAL;");
   db.exec(SCHEMA);
   // Databases created before promo codes existed lack the column.

@@ -1,0 +1,13 @@
+.git
+.next
+node_modules
+data
+playwright
+tmp
+cache
+.agents
+.claude
+.devcontainer
+.env*
+*.tsbuildinfo
+next-env.d.ts

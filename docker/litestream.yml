@@ -1,0 +1,22 @@
+# Litestream backs up the SQLite database to Cloud Storage while the app runs, and restores it when a new
+# Cloud Run instance starts. See docker/entrypoint.sh and https://litestream.io/reference/config/
+dbs:
+  - path: /app/data/fakejet.db
+    replica:
+      # Set by scripts/deploy.sh, e.g. gs://<project>-fakejet-db/dev
+      url: ${LITESTREAM_REPLICA_URL}
+
+# Cloud Run kills the container 10 seconds after asking it to stop. Finish the last backup before that.
+shutdown-sync-timeout: 8s
+
+# Take a full snapshot every hour (default 24h), so one is taken during a normal session and restores have less to replay.
+snapshot:
+  interval: 1h
+  retention: 24h
+
+# Never delete backup files from the bucket. Instances here can sit stopped for days, and clean-up runs when one starts,
+# so this is a precaution against it removing a snapshot a restore still needs: if that happens, new instances start
+# empty without any error. The database is small, so keeping every file costs very little. Litestream logs a
+# "retention disabled" warning at startup because of this; it's expected.
+retention:
+  enabled: false

@@ -1,0 +1,15 @@
+# Files gcloud doesn't upload for 'gcloud run deploy --source'. Keep in step with .dockerignore.
+.gcloudignore
+.git
+.next
+node_modules
+data
+playwright
+tmp
+cache
+.agents
+.claude
+.devcontainer
+.env*
+*.tsbuildinfo
+next-env.d.ts

@@ -4,8 +4,13 @@ import { Role, type UserStruct, activeRoles } from "./roles";
 import { type Page, chromium } from "@playwright/test";
 import path from "path";
 
-// Load playwright/.env before any env vars are read below, whatever folder Playwright is started from
+// Load playwright/.env, then playwright/.env.<PW_ENV> (e.g. .env.dev), before any env vars are read below,
+// whatever folder Playwright is started from. Values in .env win over .env.<PW_ENV>.
 config({ path: path.join(__dirname, "..", ".env") });
+if (process.env.PW_ENV) {
+  const envFile = path.join(__dirname, "..", `.env.${process.env.PW_ENV.toLowerCase()}`);
+  if (existsSync(envFile)) config({ path: envFile });
+}
 
 // Set global vars
 /** Playwright environment */
@@ -21,37 +26,54 @@ export const PW_APIURL = process.env.PW_APIURL!;
 /** File where the tokens are stored for authentication */
 export const PW_TOKEN_FILEPATH = path.join(__dirname, `${PW_ENV}.tokens.json`);
 
-// TODO: Set the homepage and base API details
-enum Homepage {
-  LOCAL = "http://localhost:3100",
-  DEV = "https://www.kablamo.com.au",
-  UAT = "https://www.kablamo.com.au1",
-  TRN = "https://www.kablamo.com.au2",
-}
+/**
+ * Front end URL of each environment. DEV is the main branch and SIT the sit branch, both on Cloud Run;
+ * `scripts/deploy.sh` (in the repo root) prints the URL after a deploy.
+ * PW_BASEURL, in the shell or a .env file, overrides the URL for a run, e.g. to point at another deployment.
+ */
+// TODO: After the first deploy of each environment, paste its Cloud Run URL here.
+const ENVIRONMENTS = {
+  local: "http://localhost:3100",
+  dev: "",
+  sit: "",
+} as const;
 
-enum HomeApi {
-  LOCAL = "http://localhost:3100/api",
-  DEV = "https://pokeapi.co/api/v2/",
-  UAT = "https://pokeapi.co/api/v2/1",
-  TRN = "https://pokeapi.co/api/v2/2",
-}
+export type EnvName = keyof typeof ENVIRONMENTS;
 
 //#region config setup
 
-/** Returns the front end and API base URLs for an environment (local, dev, uat, trn) */
+/** Returns the front end and API base URLs for an environment (local, dev, sit) */
 export function getEnvUrls(env: string) {
-  switch (env.toLowerCase()) {
-    case "local":
-      return { page: Homepage.LOCAL, api: HomeApi.LOCAL };
-    case "dev":
-      return { page: Homepage.DEV, api: HomeApi.DEV };
-    case "uat":
-      return { page: Homepage.UAT, api: HomeApi.UAT };
-    case "trn":
-      return { page: Homepage.TRN, api: HomeApi.TRN };
-    default:
-      throw new Error(`Invalid environment var '${env.toLowerCase()}'`);
+  const name = env.toLowerCase();
+  if (!(name in ENVIRONMENTS)) {
+    throw new Error(`Invalid environment var '${name}'. Use one of: ${Object.keys(ENVIRONMENTS).join(", ")}`);
   }
+  const page = (process.env.PW_BASEURL || ENVIRONMENTS[name as EnvName]).replace(/\/+$/, "");
+  if (!page) {
+    throw new Error(`No URL is set for '${name}'. Add it to ENVIRONMENTS in config/global-setup.ts, or set PW_BASEURL.`);
+  }
+  return { page, api: `${page}/api` };
+}
+
+/**
+ * Asks the server which environment it is (GET /api/health) and stops the run if it can't be reached or is a
+ * different environment, so a run never tests the wrong site. A Cloud Run instance can take a few seconds to start.
+ */
+async function checkEnvironment(env: string, pageUrl: string) {
+  const healthUrl = `${pageUrl}/api/health`;
+  let response: Response;
+  try {
+    response = await fetch(healthUrl, { signal: AbortSignal.timeout(60_000) });
+  } catch (e) {
+    const hint = env.toLowerCase() === "local" ? " Is the site running ('npm run dev' in the repo root)?" : "";
+    throw new Error(`Could not reach ${healthUrl}.${hint} (${e})`);
+  }
+  if (!response.ok) throw new Error(`${healthUrl} returned ${response.status}`);
+  const health = (await response.json()) as { env: string; commit: string | null };
+  if (health.env !== env.toLowerCase()) {
+    throw new Error(`PW_ENV is '${env}' but ${pageUrl} says it is '${health.env}'. Check the URL for '${env}'.`);
+  }
+  console.log(`*** ${PW_ENV} environment: ${pageUrl} (commit ${health.commit ?? "local"}) ***`);
 }
 
 /** Generates a log name that the log.log() messages to written to */
@@ -157,20 +179,12 @@ async function globalSetup() {
     process.env.PW_TEST_HTML_REPORT_OPEN = "never";
   }
 
-  // Read global vars
-  const configFilepath = path.join(__dirname, "..", `.env.${PW_ENV.toLowerCase()}`);
-
-  /** If no config file is present, then errors can occur */
-  if (existsSync(configFilepath)) {
-    config({ path: configFilepath });
-  } else {
-    console.log(`Could not load the config file ${configFilepath}`);
-  }
+  // .env.<PW_ENV> was loaded when this file was imported, above.
   const urls = getEnvUrls(PW_ENV);
   process.env.PW_PAGEURL = urls.page;
   process.env.PW_APIURL = urls.api;
 
-  console.log(`*** ${PW_ENV} environment ***`);
+  await checkEnvironment(PW_ENV, urls.page);
   // *CORE_CHECKS*
   /**
    * Get all the active user roles

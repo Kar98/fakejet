@@ -21,7 +21,7 @@ export class Db {
   }
 
   /** Writes out */
-  write(key: string, value: any) {
+  write(key: string, value: unknown) {
     this.checkFileExists(this.filepath);
     const file = readFileSync(this.filepath, { encoding: "utf-8" });
     const json = JSON.parse(file);

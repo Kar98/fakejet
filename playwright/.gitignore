@@ -15,8 +15,7 @@ node_modules/
 # env
 .env
 .env.dev
-.env.uat
-.env.trn
+.env.sit
 .env.local
 !.env*.example
 config/*tokens.json
