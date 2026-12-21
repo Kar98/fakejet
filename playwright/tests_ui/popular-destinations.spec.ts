@@ -1,5 +1,5 @@
 import { test } from "../fixtures/extend";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 function getTripDates(daysAhead = 7): { depart: string; returnDate: string } {
   const start = new Date();
@@ -9,9 +9,21 @@ function getTripDates(daysAhead = 7): { depart: string; returnDate: string } {
   return { depart, returnDate };
 }
 
+async function gotoQuoteHome(page: Page): Promise<void> {
+  await page.goto("/");
+  await page.waitForFunction(() => {
+    const doc = (globalThis as { document?: { getElementById(id: string): object | null } }).document;
+    const isHydrated = (id: string) => {
+      const el = doc?.getElementById(id);
+      return Boolean(el && Object.keys(el).some((key) => key.startsWith("__reactProps")));
+    };
+    return isHydrated("destination") && isHydrated("trip-type-single");
+  });
+}
+
 test.describe("Popular Destinations Panel", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await gotoQuoteHome(page);
   });
 
   test(
@@ -19,7 +31,7 @@ test.describe("Popular Destinations Panel", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      await page.getByLabel("Destination").click();
+      await page.getByRole("combobox", { name: "Destination" }).click();
 
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       await expect(panel).toBeVisible();
@@ -41,7 +53,7 @@ test.describe("Popular Destinations Panel", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      await page.getByLabel("Destination").click();
+      await page.getByRole("combobox", { name: "Destination" }).click();
 
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       await expect(panel).toBeVisible();
@@ -95,7 +107,7 @@ test.describe("Popular Destinations Panel", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -113,7 +125,7 @@ test.describe("Popular Destinations Panel", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -138,7 +150,7 @@ test.describe("Popular Destinations Panel", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -156,7 +168,7 @@ test.describe("Popular Destinations Panel", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -174,7 +186,7 @@ test.describe("Popular Destinations Panel", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -203,7 +215,7 @@ test.describe("Popular Destinations Panel", () => {
       );
 
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const popularPanel = page.getByRole("listbox", { name: "Popular destinations" });
       const suggestions = page.getByRole("listbox", { name: "Destination suggestions" });
 
@@ -251,7 +263,7 @@ test.describe("Popular Destinations Panel", () => {
 
 test.describe("Autocomplete Transition", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await gotoQuoteHome(page);
   });
 
   test(
@@ -259,7 +271,7 @@ test.describe("Autocomplete Transition", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const popularPanel = page.getByRole("listbox", { name: "Popular destinations" });
       const suggestions = page.getByRole("listbox", { name: "Destination suggestions" });
 
@@ -279,7 +291,7 @@ test.describe("Autocomplete Transition", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const popularPanel = page.getByRole("listbox", { name: "Popular destinations" });
       const suggestions = page.getByRole("listbox", { name: "Destination suggestions" });
 
@@ -302,7 +314,7 @@ test.describe("Autocomplete Transition", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const popularPanel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -319,7 +331,9 @@ test.describe("Autocomplete Transition", () => {
 
       await page.getByRole("button", { name: "Get my quote" }).click();
 
-      await expect(page.getByRole("alert")).toHaveText("Please choose a destination from the list");
+      const destinationError = page.locator("#destination-error");
+      await expect(destinationError).toHaveAttribute("role", "alert");
+      await expect(destinationError).toHaveText("Please choose a destination from the list");
       await expect(destination).toHaveAttribute("aria-invalid", "true");
       await expect(page).not.toHaveURL(/\/plan-options/);
     },
@@ -328,7 +342,7 @@ test.describe("Autocomplete Transition", () => {
 
 test.describe("Region List", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await gotoQuoteHome(page);
   });
 
   test(
@@ -336,7 +350,7 @@ test.describe("Region List", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const popularPanel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -358,7 +372,7 @@ test.describe("Region List", () => {
 
 test.describe("Quote Forms Regression", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await gotoQuoteHome(page);
   });
 
   test(
@@ -366,7 +380,9 @@ test.describe("Quote Forms Regression", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Annual Multitrip").check();
-      const destination = page.getByLabel("Destination");
+      await expect(page.getByLabel("Max days per trip")).toBeVisible();
+
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const popularPanel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -393,7 +409,7 @@ test.describe("Quote Forms Regression", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const popularPanel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -420,7 +436,7 @@ test.describe("Quote Forms Regression", () => {
     { tag: ["@KAN-4"] },
     async ({ page }) => {
       await page.getByLabel("Inbound").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("textbox", { name: "Destination" });
 
       await expect(destination).toHaveValue("Australia inbound");
       await expect(destination).toBeDisabled();
