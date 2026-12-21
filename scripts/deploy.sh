@@ -86,7 +86,14 @@ gcloud run deploy "$service" \
   --labels "app=fakejet,env=$env" \
   --quiet
 
-url="$(gcloud run services describe "$service" --project "$project" --region "$region" --format 'value(status.url)')"
+# Cloud Run gives a service two URLs. status.url is the older, random-looking one; prefer the predictable
+# https://<service>-<project number>.<region>.run.app, which is listed in the run.googleapis.com/urls annotation.
+urls="$(gcloud run services describe "$service" --project "$project" --region "$region" \
+  --format 'value(metadata.annotations."run.googleapis.com/urls")')"
+url="$(grep -oE "https://$service-[0-9]+\.$region\.run\.app" <<<"$urls" | head -1 || true)"
+if [[ -z "$url" ]]; then
+  url="$(gcloud run services describe "$service" --project "$project" --region "$region" --format 'value(status.url)')"
+fi
 echo
 echo "Deployed: $url"
 echo "Check it: curl $url/api/health"
