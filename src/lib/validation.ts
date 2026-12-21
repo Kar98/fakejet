@@ -99,3 +99,42 @@ export function validateSave(input: SaveInput): FieldErrors {
   if (isBlank(input.excess)) errors.excess = "Please select an excess";
   return errors;
 }
+
+export const PASSWORD_MIN_LENGTH = 8;
+/** Caps the work a single login does hashing a huge password. */
+export const PASSWORD_MAX_LENGTH = 128;
+
+export interface RegisterInput {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  password?: string;
+}
+
+/** Field keys match the register form ids. The confirm-password check is client-side only. */
+export function validateRegister(input: RegisterInput): FieldErrors {
+  const errors: FieldErrors = {};
+  if (isBlank(input.firstName)) errors["register-first-name"] = "Please enter your first name";
+  if (isBlank(input.lastName)) errors["register-last-name"] = "Please enter your last name";
+  // The email is only the account's login name, so its format isn't checked.
+  if (isBlank(input.email)) errors["register-email"] = "Please enter your email";
+  const password = typeof input.password === "string" ? input.password : "";
+  if (!password) errors["register-password"] = "Please enter a password";
+  else if (password.length < PASSWORD_MIN_LENGTH)
+    errors["register-password"] = `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
+  else if (password.length > PASSWORD_MAX_LENGTH)
+    errors["register-password"] = `Password must be at most ${PASSWORD_MAX_LENGTH} characters`;
+  return errors;
+}
+
+export interface LoginInput {
+  email?: string;
+  password?: string;
+}
+
+export function validateLogin(input: LoginInput): FieldErrors {
+  const errors: FieldErrors = {};
+  if (isBlank(input.email)) errors["login-email"] = "Please enter your email";
+  if (typeof input.password !== "string" || input.password === "") errors["login-password"] = "Please enter your password";
+  return errors;
+}

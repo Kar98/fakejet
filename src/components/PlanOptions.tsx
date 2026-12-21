@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import Field from "./Field";
 import { formatCents, formatDate, PLAN_NAMES } from "@/lib/pricing";
 import { validateSave } from "@/lib/validation";
-import type { FieldErrors, PlanCode, QuoteResponse } from "@/lib/types";
+import type { FieldErrors, PlanCode, QuoteResponse, User } from "@/lib/types";
 
 const TRIP_TYPE_LABELS = { single: "Single Trip", annual: "Annual Multitrip", inbound: "Inbound" };
 
@@ -67,6 +67,24 @@ function QuoteView({ quote }: { quote: QuoteResponse }) {
   const [justSaved, setJustSaved] = useState(false);
 
   const locked = reference !== null;
+
+  // Logged-in users get their name and email filled in. Anything already typed is kept.
+  useEffect(() => {
+    if (locked) return;
+    let cancelled = false;
+    (async () => {
+      const res = await fetch("/api/auth/me");
+      if (!res.ok || cancelled) return;
+      const { user } = (await res.json()) as { user: User | null };
+      if (!user || cancelled) return;
+      setFirstName((v) => v || user.firstName);
+      setLastName((v) => v || user.lastName);
+      setEmail((v) => v || user.email);
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [locked]);
 
   function openSaveForm() {
     if (!plan) {

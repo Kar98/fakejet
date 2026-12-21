@@ -65,6 +65,42 @@ export interface QuoteRecord {
   email: string | null;
   created_at: string;
   saved_at: string | null;
+  /** The account the quote belongs to, if it was started or saved while logged in. */
+  user_id: string | null;
+}
+
+/** A user row as stored in the database. Never send this to the client: it has the password hash. */
+export interface UserRecord {
+  id: string;
+  email: string;
+  password_hash: string;
+  first_name: string;
+  last_name: string;
+  created_at: string;
+}
+
+/** The logged-in user, as the API and pages see it. */
+export interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+}
+
+/** One row of GET /api/account/quotes. */
+export interface QuoteSummary {
+  id: string;
+  tripType: TripType;
+  destination: string | null;
+  startDate: string;
+  endDate: string;
+  status: "draft" | "saved";
+  reference: string | null;
+  planCode: PlanCode | null;
+  excess: number | null;
+  totalPriceCents: number | null;
+  createdAt: string;
+  savedAt: string | null;
 }
 
 export interface PlanPrices {

@@ -5,7 +5,7 @@ import path from "node:path";
 import { randomInt, randomUUID } from "node:crypto";
 import { COUNTRIES } from "./countries";
 import { POPULAR_DESTINATIONS_SEED } from "./popular-destinations";
-import type { Country, PopularDestinationGroup, QuoteRecord } from "./types";
+import type { Country, PopularDestinationGroup, QuoteRecord, UserRecord } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "fakejet.db");
@@ -44,7 +44,22 @@ CREATE TABLE IF NOT EXISTS quotes (
   last_name TEXT,
   email TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  saved_at TEXT
+  saved_at TEXT,
+  user_id TEXT REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at TEXT NOT NULL
 );
 `;
 
@@ -56,6 +71,9 @@ function open(): DatabaseSync {
   // Databases created before promo codes existed lack the column.
   const columns = db.prepare("PRAGMA table_info(quotes)").all() as { name: string }[];
   if (!columns.some((c) => c.name === "promo_code")) db.exec("ALTER TABLE quotes ADD COLUMN promo_code TEXT");
+  // Databases created before user accounts existed lack the owner column.
+  if (!columns.some((c) => c.name === "user_id")) db.exec("ALTER TABLE quotes ADD COLUMN user_id TEXT REFERENCES users(id)");
+  db.exec("CREATE INDEX IF NOT EXISTS quotes_user_id ON quotes(user_id)");
   // Add any seed countries the database doesn't have yet, so existing databases pick up new ones.
   const insertCountry = db.prepare("INSERT OR IGNORE INTO countries (code, name, region) VALUES (?, ?, ?)");
   db.exec("BEGIN");
@@ -77,7 +95,7 @@ function open(): DatabaseSync {
 }
 
 /** Bump when the schema or seeding changes, so a connection kept across dev hot reloads is set up again. */
-const SETUP_VERSION = 2;
+const SETUP_VERSION = 3;
 
 // Reuse one connection across dev hot reloads.
 const globalForDb = globalThis as unknown as { fakejetDb?: DatabaseSync; fakejetDbVersion?: number };
@@ -142,12 +160,13 @@ export type NewQuote = Pick<
   | "promo_code"
 >;
 
-export function insertQuote(q: NewQuote): string {
+/** Creates a draft quote. `userId` is the logged-in user, if any, so it shows under their quotes. */
+export function insertQuote(q: NewQuote, userId: string | null = null): string {
   const id = randomUUID();
   db()
     .prepare(
       `INSERT INTO quotes (id, trip_type, destination_code, residence_code, region, max_trip_days,
-        start_date, end_date, traveller_age, promo_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        start_date, end_date, traveller_age, promo_code, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
@@ -160,6 +179,7 @@ export function insertQuote(q: NewQuote): string {
       q.end_date,
       q.traveller_age,
       q.promo_code,
+      userId,
     );
   return id;
 }
@@ -176,17 +196,20 @@ function newReference(): string {
   }
 }
 
+/** Saves a quote. A logged-in `userId` claims it if no one owns it yet, e.g. a quote started before logging in. */
 export function saveQuote(
   id: string,
   s: { planCode: string; excess: number; totalPriceCents: number; firstName: string; lastName: string; email: string },
+  userId: string | null = null,
 ): string {
   const reference = newReference();
   db()
     .prepare(
       `UPDATE quotes SET status = 'saved', plan_code = ?, excess = ?, total_price_cents = ?, reference = ?,
-        first_name = ?, last_name = ?, email = ?, saved_at = datetime('now') WHERE id = ?`,
+        first_name = ?, last_name = ?, email = ?, saved_at = datetime('now'), user_id = COALESCE(user_id, ?)
+        WHERE id = ?`,
     )
-    .run(s.planCode, s.excess, s.totalPriceCents, reference, s.firstName, s.lastName, s.email, id);
+    .run(s.planCode, s.excess, s.totalPriceCents, reference, s.firstName, s.lastName, s.email, userId, id);
   return reference;
 }
 
@@ -196,4 +219,53 @@ export function findSavedQuote(reference: string, email: string): QuoteRecord | 
       .prepare("SELECT * FROM quotes WHERE reference = ? AND lower(email) = lower(?) AND status = 'saved'")
       .get(reference.trim().toUpperCase(), email.trim()) as unknown as QuoteRecord) ?? null
   );
+}
+
+/** A user's quotes, newest first. */
+export function listQuotesForUser(userId: string): QuoteRecord[] {
+  return db()
+    .prepare("SELECT * FROM quotes WHERE user_id = ? ORDER BY COALESCE(saved_at, created_at) DESC, created_at DESC")
+    .all(userId) as unknown as QuoteRecord[];
+}
+
+/** Creates a user. Returns null if the email is already registered (case ignored). */
+export function insertUser(u: { email: string; passwordHash: string; firstName: string; lastName: string }): string | null {
+  const id = randomUUID();
+  const { changes } = db()
+    .prepare(
+      "INSERT INTO users (id, email, password_hash, first_name, last_name) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING",
+    )
+    .run(id, u.email, u.passwordHash, u.firstName, u.lastName);
+  return changes === 1 ? id : null;
+}
+
+export function findUserByEmail(email: string): UserRecord | null {
+  return (db().prepare("SELECT * FROM users WHERE email = ?").get(email.trim()) as unknown as UserRecord) ?? null;
+}
+
+/** Stores a session by the hash of its token, so a leaked database can't be used to log in. */
+export function insertSession(tokenHash: string, userId: string, maxAgeSeconds: number) {
+  const d = db();
+  d.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
+  d.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', ?))").run(
+    tokenHash,
+    userId,
+    `+${maxAgeSeconds} seconds`,
+  );
+}
+
+/** The user an unexpired session belongs to. */
+export function findUserBySession(tokenHash: string): UserRecord | null {
+  return (
+    (db()
+      .prepare(
+        `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = ? AND s.expires_at > datetime('now')`,
+      )
+      .get(tokenHash) as unknown as UserRecord) ?? null
+  );
+}
+
+export function deleteSession(tokenHash: string) {
+  db().prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
 }

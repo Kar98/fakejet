@@ -15,3 +15,7 @@ export function validationError(errors: FieldErrors) {
 export function notFound(message = "Quote not found") {
   return Response.json({ error: message }, { status: 404 });
 }
+
+export function unauthorized(message = "Please log in") {
+  return Response.json({ error: message }, { status: 401 });
+}

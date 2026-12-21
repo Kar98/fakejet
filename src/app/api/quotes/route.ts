@@ -1,4 +1,5 @@
 import { getCountry, insertQuote, type NewQuote } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 import { readJson, validationError } from "@/lib/api";
 import { validateQuote } from "@/lib/validation";
 import { normalisePromoCode } from "@/lib/pricing";
@@ -64,5 +65,6 @@ export async function POST(request: Request) {
       };
   }
 
-  return Response.json({ id: insertQuote(quote) }, { status: 201 });
+  const user = await getCurrentUser();
+  return Response.json({ id: insertQuote(quote, user?.id ?? null) }, { status: 201 });
 }

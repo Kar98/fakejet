@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
+import AccountNav from "@/components/AccountNav";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,6 +22,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/retrieve-quote" id="nav-retrieve-quote">
                 Retrieve a quote
               </Link>
+              <Suspense fallback={null}>
+                <AccountNav />
+              </Suspense>
             </nav>
           </div>
         </header>

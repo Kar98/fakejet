@@ -1,4 +1,5 @@
 import { getQuote, saveQuote } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 import { notFound, readJson, validationError } from "@/lib/api";
 import { EXCESS_OPTIONS, PLANS_BY_TRIP_TYPE, priceCents } from "@/lib/pricing";
 import { pricingInputFor } from "@/lib/quote-response";
@@ -24,13 +25,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (Object.keys(errors).length > 0) return validationError(errors);
 
   // Price is always recomputed on the server.
-  const reference = saveQuote(id, {
-    planCode: plan,
-    excess,
-    totalPriceCents: priceCents(pricingInputFor(quote), plan, excess),
-    firstName: String(input.firstName).trim(),
-    lastName: String(input.lastName).trim(),
-    email: String(input.email).trim(),
-  });
+  const user = await getCurrentUser();
+  const reference = saveQuote(
+    id,
+    {
+      planCode: plan,
+      excess,
+      totalPriceCents: priceCents(pricingInputFor(quote), plan, excess),
+      firstName: String(input.firstName).trim(),
+      lastName: String(input.lastName).trim(),
+      email: String(input.email).trim(),
+    },
+    user?.id ?? null,
+  );
   return Response.json({ reference });
 }
