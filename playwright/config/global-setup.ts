@@ -31,11 +31,10 @@ export const PW_TOKEN_FILEPATH = path.join(__dirname, `${PW_ENV}.tokens.json`);
  * `scripts/deploy.sh` (in the repo root) prints the URL after a deploy.
  * PW_BASEURL, in the shell or a .env file, overrides the URL for a run, e.g. to point at another deployment.
  */
-// TODO: After the first deploy of each environment, paste its Cloud Run URL here.
 const ENVIRONMENTS = {
   local: "http://localhost:3100",
-  dev: "",
-  sit: "",
+  dev: "https://fakejet-dev-15428403258.australia-southeast1.run.app",
+  sit: "https://fakejet-dev-15428400000.australia-southeast1.run.app",
 } as const;
 
 export type EnvName = keyof typeof ENVIRONMENTS;
