@@ -24,21 +24,19 @@ export const PW_TOKEN_FILEPATH = path.join(__dirname, `${PW_ENV}.tokens.json`);
 // TODO: Set the homepage and base API details
 enum Homepage {
   LOCAL = "http://localhost:3100",
-  DEV = "https://www.kablamo.com.au",
-  UAT = "https://www.kablamo.com.au1",
-  TRN = "https://www.kablamo.com.au2",
+  DEV = "https://fakejet-dev-15428403258.australia-southeast1.run.app",
+  UAT = "https://fakejet-dev-15428400000.australia-southeast1.run.app",
 }
 
 enum HomeApi {
   LOCAL = "http://localhost:3100/api",
-  DEV = "https://pokeapi.co/api/v2/",
-  UAT = "https://pokeapi.co/api/v2/1",
-  TRN = "https://pokeapi.co/api/v2/2",
+  DEV = "https://fakejet-dev-15428403258.australia-southeast1.run.app/api",
+  UAT = "https://fakejet-dev-15428400000.australia-southeast1.run.app/api",
 }
 
 //#region config setup
 
-/** Returns the front end and API base URLs for an environment (local, dev, uat, trn) */
+/** Returns the front end and API base URLs for an environment (local, dev, sit) */
 export function getEnvUrls(env: string) {
   switch (env.toLowerCase()) {
     case "local":
@@ -47,8 +45,6 @@ export function getEnvUrls(env: string) {
       return { page: Homepage.DEV, api: HomeApi.DEV };
     case "uat":
       return { page: Homepage.UAT, api: HomeApi.UAT };
-    case "trn":
-      return { page: Homepage.TRN, api: HomeApi.TRN };
     default:
       throw new Error(`Invalid environment var '${env.toLowerCase()}'`);
   }
