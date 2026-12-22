@@ -105,7 +105,7 @@ test.describe("Popular destinations panel", () => {
     "When navigating the Popular Destinations panel with arrow keys and pressing Enter, then that destination populates the field and the panel closes",
     { tag: ["@KAN-4"] },
     async ({ page }) => {
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -139,7 +139,7 @@ test.describe("Popular destinations panel", () => {
     "When pressing Escape while the Popular Destinations panel is open, then the panel closes and the Destination field remains unchanged",
     { tag: ["@KAN-4"] },
     async ({ page }) => {
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -179,7 +179,7 @@ test.describe("Popular destinations panel", () => {
     "When clicking the Destination field after a popular destination is selected, then the Popular Destinations panel reopens",
     { tag: ["@KAN-4"] },
     async ({ page }) => {
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -259,7 +259,7 @@ test.describe("Autocomplete transition", () => {
     "When typing New Z while Popular Destinations is open, then the panel hides and autocomplete shows New Zealand",
     { tag: ["@KAN-4"] },
     async ({ page }) => {
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const suggestions = page.getByRole("listbox", { name: "Destination suggestions" });
 
@@ -278,7 +278,7 @@ test.describe("Autocomplete transition", () => {
     "When clearing typed text in the Destination field back to empty, then autocomplete closes and Popular Destinations reappears",
     { tag: ["@KAN-4"] },
     async ({ page }) => {
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const suggestions = page.getByRole("listbox", { name: "Destination suggestions" });
 
@@ -300,7 +300,7 @@ test.describe("Autocomplete transition", () => {
     "When replacing a selected popular destination with unmatched text and submitting, then a destination validation error appears",
     { tag: ["@KAN-4"] },
     async ({ page }) => {
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await destination.click();
@@ -315,7 +315,7 @@ test.describe("Autocomplete transition", () => {
 
       await page.getByRole("button", { name: "Get my quote" }).click();
 
-      await expect(page.getByRole("alert")).toHaveText("Please choose a destination from the list");
+      await expect(page.locator("#destination-error")).toHaveText("Please choose a destination from the list");
       await expect(destination).toHaveAttribute("aria-invalid", "true");
     },
   );
