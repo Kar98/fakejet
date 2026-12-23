@@ -58,6 +58,24 @@ export default function CountryAutocomplete({ id, label, placeholder, value, onC
     loadPopular();
   }
 
+  // "See region list": swap the popular panel for a dropdown of every country. Typing still filters.
+  async function showAllCountries() {
+    if (timer.current) clearTimeout(timer.current);
+    const mine = ++requestId.current;
+    setPopularOpen(false);
+    setActive(-1);
+    try {
+      const res = await fetch("/api/countries?all=1");
+      if (!res.ok) return;
+      const all = (await res.json()) as Country[];
+      if (mine !== requestId.current) return; // the user typed meanwhile
+      setOptions(all);
+      setOpen(true);
+    } catch {
+      // Leave the field as a plain autocomplete.
+    }
+  }
+
   function search(q: string) {
     if (timer.current) clearTimeout(timer.current);
     if (!q.trim()) {
@@ -208,6 +226,21 @@ export default function CountryAutocomplete({ id, label, placeholder, value, onC
               );
             })}
           </div>
+          <p className="popular-footer">
+            Not Sure?{" "}
+            <button
+              type="button"
+              className="region-link"
+              tabIndex={-1}
+              // mousedown fires before the input's blur, so the panel doesn't close first.
+              onMouseDown={(e) => {
+                e.preventDefault();
+                showAllCountries();
+              }}
+            >
+              See region list
+            </button>
+          </p>
         </div>
       )}
       {showList && (

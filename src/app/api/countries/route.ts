@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
-import { searchCountries } from "@/lib/db";
+import { listCountries, searchCountries } from "@/lib/db";
 
+/** `?q=` searches (up to 8 matches); `?all=1` returns every country, sorted by name. */
 export function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const q = params.get("q") ?? "";
@@ -8,5 +9,6 @@ export function GET(request: NextRequest) {
     .split(",")
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean);
+  if (params.get("all") === "1") return Response.json(listCountries(exclude));
   return Response.json(searchCountries(q, exclude));
 }

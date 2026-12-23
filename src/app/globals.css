@@ -326,6 +326,26 @@ select[aria-invalid="true"] {
   color: var(--error);
 }
 
+.popular-footer {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.region-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--error);
+  cursor: pointer;
+}
+
+.region-link:hover {
+  text-decoration: underline;
+}
+
 /* Plan options */
 .summary {
   display: flex;

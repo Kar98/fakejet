@@ -124,6 +124,12 @@ export function searchCountries(q: string, exclude: string[], limit = 8): Countr
   return [...prefix, ...contains].slice(0, limit);
 }
 
+/** Every country, sorted by name: the "See region list" dropdown. */
+export function listCountries(exclude: string[]): Country[] {
+  const all = db().prepare("SELECT code, name, region FROM countries ORDER BY name").all() as unknown as Country[];
+  return all.filter((c) => !exclude.includes(c.code));
+}
+
 /** The popular destinations list, grouped by region, in display order. Rows whose country is missing are skipped. */
 export function getPopularDestinations(): PopularDestinationGroup[] {
   const rows = db()
