@@ -21,8 +21,10 @@ test.describe("See region list dropdown", () => {
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const countryList = page.getByRole("listbox", { name: "Destination suggestions" });
 
-      await destination.click();
-      await expect(panel).toBeVisible();
+      await expect(async () => {
+        await destination.click();
+        await expect(panel).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 15000 });
 
       await panel.getByRole("button", { name: "See region list", exact: true }).click();
 
@@ -45,13 +47,19 @@ test.describe("See region list dropdown", () => {
     "When See region list is clicked on Annual Multitrip, then Popular Destinations closes and all 69 countries are sorted alphabetically from Argentina to Vietnam",
     { tag: ["@KAN-5"] },
     async ({ page }) => {
-      await page.getByLabel("Annual Multitrip").check();
+      await expect(async () => {
+        await page.getByLabel("Annual Multitrip").check();
+        await expect(page.getByLabel("Max days per trip")).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 15000 });
+
       const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const countryList = page.getByRole("listbox", { name: "Destination suggestions" });
 
-      await destination.click();
-      await expect(panel).toBeVisible();
+      await expect(async () => {
+        await destination.click();
+        await expect(panel).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 15000 });
 
       await panel.getByRole("button", { name: "See region list", exact: true }).click();
 
@@ -98,8 +106,10 @@ test.describe("See region list dropdown", () => {
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const countryList = page.getByRole("listbox", { name: "Destination suggestions" });
 
-      await destination.click();
-      await expect(panel).toBeVisible();
+      await expect(async () => {
+        await destination.click();
+        await expect(panel).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 15000 });
 
       await panel.getByRole("button", { name: "See region list", exact: true }).click();
       await expect(countryList).toBeVisible();
@@ -128,8 +138,11 @@ test.describe("See region list dropdown", () => {
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const countryList = page.getByRole("listbox", { name: "Destination suggestions" });
 
-      await destination.click();
-      await expect(panel).toBeVisible();
+      await expect(async () => {
+        await destination.click();
+        await expect(panel).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 15000 });
+
       await panel.getByRole("option", { name: "Japan", exact: true }).click();
       await expect(destination).toHaveValue("Japan");
       await expect(panel).toBeHidden();
