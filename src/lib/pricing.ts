@@ -1,8 +1,10 @@
 /**
- * Placeholder pricing. Every number here is a rough guess, so edit freely.
+ * Quote pricing: a base rate, plus the destination's tier increase, less any country discount, then the plan,
+ * age, excess and promo code adjustments.
  * Shared by the server (API) and the client (plan-options page).
  */
-import type { AnnualRegion, CountryRegion, PlanCode, TripType } from "./types";
+import { COUNTRY_DISCOUNTS } from "./country-discounts";
+import type { AnnualRegion, Country, CountryRegion, PlanCode, TripType } from "./types";
 
 export const PLAN_NAMES: Record<PlanCode, string> = {
   comprehensive: "Comprehensive",
@@ -26,39 +28,42 @@ export const DEFAULT_EXCESS = 200;
 
 export const MAX_TRIP_DAYS_OPTIONS = [15, 30, 45, 60];
 
-/** Comprehensive daily rate (AUD) for a single trip, by destination region. */
-const SINGLE_DAILY_RATE: Record<CountryRegion, number> = {
-  pacific: 4.5,
-  asia: 6.0,
-  europe: 7.0,
-  africa_middle_east: 7.5,
-  americas: 9.5,
-};
-const SINGLE_MINIMUM = 25;
+/** Comprehensive rate (AUD) per person per day, for Single Trip and Inbound. */
+const BASE_DAILY_RATE = 10;
 
-/** Annual Multitrip pricing tier for each destination region. */
-const ANNUAL_REGION_FOR: Record<CountryRegion, AnnualRegion> = {
-  pacific: "pacific_asia",
-  asia: "pacific_asia",
-  europe: "worldwide_ex_americas",
-  africa_middle_east: "worldwide_ex_americas",
-  americas: "worldwide",
+/** Comprehensive flat annual price (AUD), for Annual Multitrip. */
+const BASE_ANNUAL_PRICE = 350;
+
+type Tier = 1 | 2 | 3 | 4;
+
+/** Percentage added to the base rate for each destination tier. */
+const TIER_INCREASE: Record<Tier, number> = { 1: 0, 2: 20, 3: 40, 4: 60 };
+
+/** Tier 1 destinations by country code, whatever their region. The cruises are priced like Australia. */
+const TIER_1_CODES = ["AU", "GB", "US", "CA", "NZ", "CRUISE-AU", "CRUISE-SWP"];
+
+/** Tier of every other destination, by region. */
+const TIER_FOR_REGION: Record<CountryRegion, Tier> = {
+  asia: 2,
+  europe: 3,
+  pacific: 4,
+  americas: 4,
+  africa_middle_east: 4,
 };
 
-/** Comprehensive flat annual price (AUD), by annual pricing tier. */
-const ANNUAL_BASE: Record<AnnualRegion, number> = {
-  pacific_asia: 350,
-  worldwide_ex_americas: 480,
-  worldwide: 620,
+/** Tier for legacy annual quotes, which have a region instead of a destination. */
+const TIER_FOR_ANNUAL_REGION: Record<AnnualRegion, Tier> = {
+  pacific_asia: 2,
+  worldwide_ex_americas: 3,
+  worldwide: 4,
 };
+
 const ANNUAL_MAX_DAYS_FACTOR: Record<number, number> = {
   15: 0.85,
   30: 1.0,
   45: 1.15,
   60: 1.3,
 };
-
-const INBOUND_DAILY_RATE = 3.2;
 
 const PLAN_MULTIPLIER: Record<PlanCode, number> = {
   comprehensive: 1.0,
@@ -93,35 +98,37 @@ export interface PricingInput {
   startDate: string;
   endDate: string;
   age: number;
-  destinationRegion?: CountryRegion | null;
+  destination?: Pick<Country, "code" | "region"> | null;
   /** Only for legacy annual quotes saved with a region instead of a destination. */
   annualRegion?: AnnualRegion | null;
   maxTripDays?: number | null;
   promoCode?: string | null;
 }
 
-/** Comprehensive price in dollars, before plan, age and excess adjustments. */
+function tierFor({ destination, annualRegion }: PricingInput): Tier {
+  if (destination) return TIER_1_CODES.includes(destination.code) ? 1 : TIER_FOR_REGION[destination.region];
+  return annualRegion ? TIER_FOR_ANNUAL_REGION[annualRegion] : 4;
+}
+
+/** Applies the destination's tier increase, then its country discount. */
+function destinationMultiplier(input: PricingInput): number {
+  const discount = COUNTRY_DISCOUNTS[input.destination?.code ?? ""] ?? 0;
+  return (1 + TIER_INCREASE[tierFor(input)] / 100) * (1 - discount / 100);
+}
+
+/** Comprehensive price in dollars, before destination, plan, age and excess adjustments. */
 function basePrice(input: PricingInput): number {
-  switch (input.tripType) {
-    case "single": {
-      const rate = SINGLE_DAILY_RATE[input.destinationRegion ?? "americas"];
-      return Math.max(SINGLE_MINIMUM, rate * tripDays(input.startDate, input.endDate));
-    }
-    case "annual": {
-      const tier =
-        input.annualRegion ?? (input.destinationRegion ? ANNUAL_REGION_FOR[input.destinationRegion] : "worldwide");
-      const base = ANNUAL_BASE[tier];
-      return base * (ANNUAL_MAX_DAYS_FACTOR[input.maxTripDays ?? 30] ?? 1);
-    }
-    case "inbound":
-      return INBOUND_DAILY_RATE * tripDays(input.startDate, input.endDate);
+  if (input.tripType === "annual") {
+    return BASE_ANNUAL_PRICE * (ANNUAL_MAX_DAYS_FACTOR[input.maxTripDays ?? 30] ?? 1);
   }
+  return BASE_DAILY_RATE * tripDays(input.startDate, input.endDate);
 }
 
 /** Final price in cents, after any promo code discount. */
 export function priceCents(input: PricingInput, plan: PlanCode, excess: number): number {
   const dollars =
     basePrice(input) *
+    destinationMultiplier(input) *
     PLAN_MULTIPLIER[plan] *
     ageLoading(input.age) *
     (EXCESS_MULTIPLIER[excess] ?? 1) *

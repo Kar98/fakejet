@@ -7,7 +7,7 @@ export type CountryRegion =
   | "americas"
   | "africa_middle_east";
 
-/** Annual Multitrip pricing tier, worked out from the destination's region. */
+/** Legacy: region of Annual Multitrip quotes saved before they used a destination. */
 export type AnnualRegion = "worldwide" | "worldwide_ex_americas" | "pacific_asia";
 
 export type PlanCode = "comprehensive" | "essentials" | "basic";

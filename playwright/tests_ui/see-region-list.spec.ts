@@ -13,7 +13,7 @@ test.describe("See region list", () => {
   });
 
   test(
-    "When See region list is clicked on Single Trip, then Popular Destinations hides and the dropdown lists all 69 countries alphabetically",
+    "When See region list is clicked on Single Trip, then Popular Destinations hides and the dropdown lists all 70 countries alphabetically",
     { tag: ["@KAN-5"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
@@ -30,7 +30,7 @@ test.describe("See region list", () => {
       await expect(suggestions).toBeVisible();
 
       const options = suggestions.getByRole("option");
-      await expect(options).toHaveCount(69);
+      await expect(options).toHaveCount(70);
 
       const names = await options.allTextContents();
       expect(names).toEqual([...names].sort());
@@ -41,7 +41,7 @@ test.describe("See region list", () => {
   );
 
   test(
-    "When See region list is clicked on Annual Multitrip, then Popular Destinations hides and the Destination dropdown lists all 69 countries alphabetically",
+    "When See region list is clicked on Annual Multitrip, then Popular Destinations hides and the Destination dropdown lists all 70 countries alphabetically",
     { tag: ["@KAN-5"] },
     async ({ page }) => {
       await page.getByLabel("Annual Multitrip").check();
@@ -58,7 +58,7 @@ test.describe("See region list", () => {
       await expect(suggestions).toBeVisible();
 
       const options = suggestions.getByRole("option");
-      await expect(options).toHaveCount(69);
+      await expect(options).toHaveCount(70);
 
       const names = await options.allTextContents();
       expect(names).toEqual([...names].sort());
@@ -131,7 +131,7 @@ test.describe("See region list", () => {
       await panel.getByRole("button", { name: "See region list" }).click();
       await expect(panel).toBeHidden();
       await expect(suggestions).toBeVisible();
-      await expect(suggestions.getByRole("option")).toHaveCount(69);
+      await expect(suggestions.getByRole("option")).toHaveCount(70);
 
       await destination.fill("Ice");
 
