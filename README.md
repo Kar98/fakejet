@@ -18,6 +18,7 @@ Other scripts: `npm run build`, `npm start` (production, port 3100), `npm run li
 
 - The database file is `data/fakejet.db`. It is git-ignored and created on first request, along with the schema and the country seed data.
 - To reset all state, stop the server and delete the `data/` folder.
+- Prices come from `src/lib/pricing.ts`: a base rate plus an increase for the destination's tier. Country discounts, applied after the tier, are listed in `src/lib/country-discounts.ts`.
 - The popular destinations shown when the Destination field is clicked come from the `popular_destinations` table, served by `GET /api/popular-destinations`. It's seeded once from `src/lib/popular-destinations.ts`; after that, edit the table to change the list (`label` is the text shown, `country_code` is what the quote uses).
 
 ## User accounts

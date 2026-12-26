@@ -98,7 +98,7 @@ function open(): DatabaseSync {
 }
 
 /** Bump when the schema or seeding changes, so a connection kept across dev hot reloads is set up again. */
-const SETUP_VERSION = 3;
+const SETUP_VERSION = 4;
 
 // Reuse one connection across dev hot reloads.
 const globalForDb = globalThis as unknown as { fakejetDb?: DatabaseSync; fakejetDbVersion?: number };

@@ -173,12 +173,12 @@ test.describe("Quote / Pricing", () => {
     // Verify quote amounts are displayed
     await expect(page.getByRole("heading", { level: 1, name: "Your plan options" })).toBeVisible();
     
-    // Expected prices (src/lib/pricing.ts): New Zealand is in the Pacific region at $4.50/day,
-    // and the trip is 8 days inclusive, so Comprehensive = 8 × $4.50 = $36.00.
+    // Expected prices (src/lib/pricing.ts): New Zealand is Tier 1, so $10/day with no increase,
+    // and the trip is 8 days inclusive, so Comprehensive = 8 × $10 = $80.00.
     // Age 30 has no loading, and the default $200 excess has no adjustment.
     // Essentials is 0.75 and Basic is 0.55 of the Comprehensive price.
-    await expect(page.locator("#plan-comprehensive-price")).toHaveText("$36.00");
-    await expect(page.locator("#plan-essentials-price")).toHaveText("$27.00");
-    await expect(page.locator("#plan-basic-price")).toHaveText("$19.80");
+    await expect(page.locator("#plan-comprehensive-price")).toHaveText("$80.00");
+    await expect(page.locator("#plan-essentials-price")).toHaveText("$60.00");
+    await expect(page.locator("#plan-basic-price")).toHaveText("$44.00");
   });
 });

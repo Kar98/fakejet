@@ -37,6 +37,7 @@ export const COUNTRIES: Country[] = [
   { code: "KH", name: "Cambodia", region: "asia" },
   { code: "LA", name: "Laos", region: "asia" },
   { code: "MV", name: "Maldives", region: "asia" },
+  { code: "RU", name: "Russia", region: "asia" }, // Priced with Asia (Tier 2)
   // Europe
   { code: "GB", name: "United Kingdom", region: "europe" },
   { code: "IE", name: "Ireland", region: "europe" },

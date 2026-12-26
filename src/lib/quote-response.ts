@@ -10,7 +10,7 @@ export function pricingInputFor(q: QuoteRecord): PricingInput {
     startDate: q.start_date,
     endDate: q.end_date,
     age: q.traveller_age,
-    destinationRegion: getCountry(q.destination_code)?.region ?? null,
+    destination: destinationFor(q),
     annualRegion: q.region,
     maxTripDays: q.max_trip_days,
     promoCode: q.promo_code,
