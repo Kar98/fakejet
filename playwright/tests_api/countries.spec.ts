@@ -6,6 +6,6 @@ test.describe("GET /api/countries", () => {
     const response = await request.get("/api/countries", { params: { q: "New Z" } });
 
     expect(response.status()).toBe(200);
-    expect(await response.json()).toEqual([expect.objectContaining({ code: "NZ", name: "New Zealand" })]);
+    expect(await response.json()).toEqual([{ name: "New Zealand", region: "pacific" }]);
   });
 });

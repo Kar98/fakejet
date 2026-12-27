@@ -42,23 +42,23 @@ function checkDates(
 }
 
 /**
- * Validates a quote request. `knownCountry` lets the server check codes against the DB.
+ * Validates a quote request. `knownCountry` lets the server check names against the DB.
  * On the client it checks only that a country has been picked.
  */
 export function validateQuote(
   input: QuoteInput,
-  knownCountry: (code: string) => boolean = () => true,
+  knownCountry: (name: string) => boolean = () => true,
 ): FieldErrors {
   const errors: FieldErrors = {};
   switch (input.tripType) {
     case "single":
-      if (isBlank(input.destinationCode) || !knownCountry(String(input.destinationCode))) {
+      if (isBlank(input.destination) || !knownCountry(String(input.destination))) {
         errors.destination = "Please choose a destination from the list";
       }
       checkDates(input.departDate, input.returnDate, "departing", "returning", "departing", "returning", errors);
       break;
     case "annual":
-      if (isBlank(input.destinationCode) || !knownCountry(String(input.destinationCode))) {
+      if (isBlank(input.destination) || !knownCountry(String(input.destination))) {
         errors.destination = "Please choose a destination from the list";
       }
       if (isBlank(input.departDate) || !DATE_RE.test(String(input.departDate))) {

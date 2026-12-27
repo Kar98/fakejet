@@ -12,8 +12,7 @@ const DB_PATH = path.join(DATA_DIR, "fakejet.db");
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS countries (
-  code TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
+  name TEXT PRIMARY KEY,
   region TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS popular_destinations (
@@ -21,14 +20,13 @@ CREATE TABLE IF NOT EXISTS popular_destinations (
   group_name TEXT NOT NULL,
   group_position INTEGER NOT NULL,
   position INTEGER NOT NULL,
-  country_code TEXT NOT NULL REFERENCES countries(code),
+  country_name TEXT NOT NULL REFERENCES countries(name),
   label TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS quotes (
   id TEXT PRIMARY KEY,
   trip_type TEXT NOT NULL,
-  destination_code TEXT,
-  residence_code TEXT,
+  destination TEXT REFERENCES countries(name),
   region TEXT,
   max_trip_days INTEGER,
   start_date TEXT NOT NULL,
@@ -63,6 +61,16 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 `;
 
+/**
+ * Databases created when countries were identified by a code can't be used as they are. Drops the tables that held
+ * codes, including every quote, so they're created again. User accounts are kept.
+ */
+function dropCountryCodeTables(db: DatabaseSync) {
+  const columns = db.prepare("PRAGMA table_info(countries)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "code")) return;
+  db.exec("BEGIN; DROP TABLE quotes; DROP TABLE IF EXISTS popular_destinations; DROP TABLE countries; COMMIT;");
+}
+
 function open(): DatabaseSync {
   mkdirSync(DATA_DIR, { recursive: true });
   const db = new DatabaseSync(DB_PATH);
@@ -70,27 +78,23 @@ function open(): DatabaseSync {
   // than failing the write.
   db.exec("PRAGMA busy_timeout = 5000;");
   db.exec("PRAGMA journal_mode = WAL;");
+  dropCountryCodeTables(db);
   db.exec(SCHEMA);
-  // Databases created before promo codes existed lack the column.
-  const columns = db.prepare("PRAGMA table_info(quotes)").all() as { name: string }[];
-  if (!columns.some((c) => c.name === "promo_code")) db.exec("ALTER TABLE quotes ADD COLUMN promo_code TEXT");
-  // Databases created before user accounts existed lack the owner column.
-  if (!columns.some((c) => c.name === "user_id")) db.exec("ALTER TABLE quotes ADD COLUMN user_id TEXT REFERENCES users(id)");
   db.exec("CREATE INDEX IF NOT EXISTS quotes_user_id ON quotes(user_id)");
   // Add any seed countries the database doesn't have yet, so existing databases pick up new ones.
-  const insertCountry = db.prepare("INSERT OR IGNORE INTO countries (code, name, region) VALUES (?, ?, ?)");
+  const insertCountry = db.prepare("INSERT OR IGNORE INTO countries (name, region) VALUES (?, ?)");
   db.exec("BEGIN");
-  for (const c of COUNTRIES) insertCountry.run(c.code, c.name, c.region);
+  for (const c of COUNTRIES) insertCountry.run(c.name, c.region);
   db.exec("COMMIT");
   // The popular list is seeded once; after that the table is the configuration.
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM popular_destinations").get() as { n: number };
   if (n === 0) {
     const insert = db.prepare(
-      "INSERT INTO popular_destinations (group_name, group_position, position, country_code, label) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO popular_destinations (group_name, group_position, position, country_name, label) VALUES (?, ?, ?, ?, ?)",
     );
     db.exec("BEGIN");
     POPULAR_DESTINATIONS_SEED.forEach((g, gi) =>
-      g.items.forEach((item, i) => insert.run(g.group, gi, i, item.code, item.label)),
+      g.items.forEach((item, i) => insert.run(g.group, gi, i, item.name, item.label ?? item.name)),
     );
     db.exec("COMMIT");
   }
@@ -98,7 +102,7 @@ function open(): DatabaseSync {
 }
 
 /** Bump when the schema or seeding changes, so a connection kept across dev hot reloads is set up again. */
-const SETUP_VERSION = 4;
+const SETUP_VERSION = 5;
 
 // Reuse one connection across dev hot reloads.
 const globalForDb = globalThis as unknown as { fakejetDb?: DatabaseSync; fakejetDbVersion?: number };
@@ -112,11 +116,12 @@ export function db(): DatabaseSync {
   return globalForDb.fakejetDb;
 }
 
+/** Countries whose name matches `q`. `exclude` is a list of names in lower case. */
 export function searchCountries(q: string, exclude: string[], limit = 8): Country[] {
   const term = q.trim().toLowerCase();
   if (!term) return [];
-  const all = db().prepare("SELECT code, name, region FROM countries ORDER BY name").all() as unknown as Country[];
-  const candidates = all.filter((c) => !exclude.includes(c.code));
+  const all = db().prepare("SELECT name, region FROM countries ORDER BY name").all() as unknown as Country[];
+  const candidates = all.filter((c) => !exclude.includes(c.name.toLowerCase()));
   const prefix = candidates.filter((c) => c.name.toLowerCase().startsWith(term));
   const contains = candidates.filter(
     (c) => !c.name.toLowerCase().startsWith(term) && c.name.toLowerCase().includes(term),
@@ -124,21 +129,21 @@ export function searchCountries(q: string, exclude: string[], limit = 8): Countr
   return [...prefix, ...contains].slice(0, limit);
 }
 
-/** Every country, sorted by name: the "See region list" dropdown. */
+/** Every country, sorted by name: the "See region list" dropdown. `exclude` is a list of names in lower case. */
 export function listCountries(exclude: string[]): Country[] {
-  const all = db().prepare("SELECT code, name, region FROM countries ORDER BY name").all() as unknown as Country[];
-  return all.filter((c) => !exclude.includes(c.code));
+  const all = db().prepare("SELECT name, region FROM countries ORDER BY name").all() as unknown as Country[];
+  return all.filter((c) => !exclude.includes(c.name.toLowerCase()));
 }
 
 /** The popular destinations list, grouped by region, in display order. Rows whose country is missing are skipped. */
 export function getPopularDestinations(): PopularDestinationGroup[] {
   const rows = db()
     .prepare(
-      `SELECT p.group_name, p.label, c.code, c.name, c.region
-       FROM popular_destinations p JOIN countries c ON c.code = p.country_code
+      `SELECT p.group_name, p.label, c.name, c.region
+       FROM popular_destinations p JOIN countries c ON c.name = p.country_name
        ORDER BY p.group_position, p.group_name, p.position, p.id`,
     )
-    .all() as unknown as { group_name: string; label: string; code: string; name: string; region: Country["region"] }[];
+    .all() as unknown as { group_name: string; label: string; name: string; region: Country["region"] }[];
   const groups: PopularDestinationGroup[] = [];
   for (const r of rows) {
     let group = groups.at(-1);
@@ -146,21 +151,20 @@ export function getPopularDestinations(): PopularDestinationGroup[] {
       group = { name: r.group_name, destinations: [] };
       groups.push(group);
     }
-    group.destinations.push({ label: r.label, country: { code: r.code, name: r.name, region: r.region } });
+    group.destinations.push({ label: r.label, country: { name: r.name, region: r.region } });
   }
   return groups;
 }
 
-export function getCountry(code: string | null | undefined): Country | null {
-  if (!code) return null;
-  return (db().prepare("SELECT code, name, region FROM countries WHERE code = ?").get(code) as unknown as Country) ?? null;
+export function getCountry(name: string | null | undefined): Country | null {
+  if (!name) return null;
+  return (db().prepare("SELECT name, region FROM countries WHERE name = ?").get(name) as unknown as Country) ?? null;
 }
 
 export type NewQuote = Pick<
   QuoteRecord,
   | "trip_type"
-  | "destination_code"
-  | "residence_code"
+  | "destination"
   | "region"
   | "max_trip_days"
   | "start_date"
@@ -174,14 +178,13 @@ export function insertQuote(q: NewQuote, userId: string | null = null): string {
   const id = randomUUID();
   db()
     .prepare(
-      `INSERT INTO quotes (id, trip_type, destination_code, residence_code, region, max_trip_days,
-        start_date, end_date, traveller_age, promo_code, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO quotes (id, trip_type, destination, region, max_trip_days,
+        start_date, end_date, traveller_age, promo_code, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
       q.trip_type,
-      q.destination_code,
-      q.residence_code,
+      q.destination,
       q.region,
       q.max_trip_days,
       q.start_date,
