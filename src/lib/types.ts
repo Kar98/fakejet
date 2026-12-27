@@ -13,7 +13,7 @@ export type AnnualRegion = "worldwide" | "worldwide_ex_americas" | "pacific_asia
 export type PlanCode = "comprehensive" | "essentials" | "basic";
 
 export interface Country {
-  code: string;
+  /** Identifies the country, e.g. "Argentina". */
   name: string;
   region: CountryRegion;
 }
@@ -24,7 +24,7 @@ export interface PopularDestinationGroup {
   destinations: {
     /** Text shown in the list and put in the Destination field, e.g. "England". */
     label: string;
-    /** The country the quote is for, e.g. GB for "England". */
+    /** The country the quote is for, e.g. United Kingdom for "England". */
     country: Country;
   }[];
 }
@@ -32,7 +32,8 @@ export interface PopularDestinationGroup {
 /** Body of POST /api/quotes. Values arrive as strings or numbers from the form. */
 export interface QuoteInput {
   tripType?: string;
-  destinationCode?: string;
+  /** Country name, spelled as in GET /api/countries. */
+  destination?: string;
   departDate?: string;
   returnDate?: string;
   maxTripDays?: number | string;
@@ -45,9 +46,8 @@ export interface QuoteInput {
 export interface QuoteRecord {
   id: string;
   trip_type: TripType;
-  destination_code: string | null;
-  /** Legacy: Inbound country of residence from before Inbound matched Single Trip. Always null for new quotes. */
-  residence_code: string | null;
+  /** Country name. Inbound quotes are always for Australia. */
+  destination: string | null;
   /** Legacy: Annual Multitrip region from before it used a destination. Always null for new quotes. */
   region: AnnualRegion | null;
   max_trip_days: number | null;

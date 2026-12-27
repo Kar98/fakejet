@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const input = await readJson<QuoteInput>(request);
   if (!input) return validationError({ form: "Request body must be JSON" });
 
-  const known = (code: string) => getCountry(code.toUpperCase()) !== null;
+  const known = (name: string) => getCountry(name) !== null;
   const errors = validateQuote(input, known);
   if (Object.keys(errors).length > 0) return validationError(errors);
 
@@ -28,8 +28,7 @@ export async function POST(request: Request) {
     case "single":
       quote = {
         trip_type: "single",
-        destination_code: String(input.destinationCode).toUpperCase(),
-        residence_code: null,
+        destination: String(input.destination),
         region: null,
         max_trip_days: null,
         start_date: String(input.departDate),
@@ -41,8 +40,7 @@ export async function POST(request: Request) {
     case "annual":
       quote = {
         trip_type: "annual",
-        destination_code: String(input.destinationCode).toUpperCase(),
-        residence_code: null,
+        destination: String(input.destination),
         region: null,
         max_trip_days: Number(input.maxTripDays),
         start_date: String(input.departDate),
@@ -54,8 +52,7 @@ export async function POST(request: Request) {
     default:
       quote = {
         trip_type: "inbound",
-        destination_code: "AU",
-        residence_code: null,
+        destination: "Australia",
         region: null,
         max_trip_days: null,
         start_date: String(input.departDate),

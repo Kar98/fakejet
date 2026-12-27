@@ -6,8 +6,9 @@ import type { Country, PopularDestinationGroup } from "@/lib/types";
 interface Props {
   /**
    * Element id of the text input. The autocomplete listbox is `<id>-listbox` and its options are
-   * `<id>-option-<CODE>`. The popular destinations panel is `<id>-popular`, its region headings are
-   * `<id>-popular-group-<index>` and its options are `<id>-popular-option-<CODE>`.
+   * `<id>-option-<name>`. The popular destinations panel is `<id>-popular`, its region headings are
+   * `<id>-popular-group-<index>` and its options are `<id>-popular-option-<name>`. <name> is the country's name
+   * in lower case with hyphens, e.g. `destination-option-new-zealand`.
    */
   id: string;
   label: string;
@@ -15,6 +16,11 @@ interface Props {
   value: Country | null;
   onChange: (country: Country | null) => void;
   error?: string;
+}
+
+/** "New Zealand" → "new-zealand". Element ids can't contain spaces. */
+function slug(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 
 export default function CountryAutocomplete({ id, label, placeholder, value, onChange, error }: Props) {
@@ -29,9 +35,9 @@ export default function CountryAutocomplete({ id, label, placeholder, value, onC
   const popularLoading = useRef(false);
 
   const listboxId = `${id}-listbox`;
-  const optionId = (c: Country) => `${id}-option-${c.code}`;
+  const optionId = (c: Country) => `${id}-option-${slug(c.name)}`;
   const popularId = `${id}-popular`;
-  const popularOptionId = (c: Country) => `${id}-popular-option-${c.code}`;
+  const popularOptionId = (c: Country) => `${id}-popular-option-${slug(c.name)}`;
   // Popular options in display order (column by column), for arrow-key navigation.
   const popularFlat = (popular ?? []).flatMap((g) => g.destinations);
 
@@ -95,8 +101,8 @@ export default function CountryAutocomplete({ id, label, placeholder, value, onC
     }, 150);
   }
 
-  function select(c: Country) {
-    setText(c.name);
+  function select(c: Country, label = c.name) {
+    setText(label);
     setOptions([]);
     setOpen(false);
     setPopularOpen(false);
@@ -105,8 +111,8 @@ export default function CountryAutocomplete({ id, label, placeholder, value, onC
   }
 
   function selectPopular(d: PopularDestinationGroup["destinations"][number]) {
-    // The field shows the popular label (e.g. "England"); the quote uses the country's code.
-    select({ ...d.country, name: d.label });
+    // The field shows the popular label (e.g. "England"); the quote uses the country's name.
+    select(d.country, d.label);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -209,7 +215,7 @@ export default function CountryAutocomplete({ id, label, placeholder, value, onC
                     const flatIndex = popularFlat.indexOf(d);
                     return (
                       <li
-                        key={d.country.code}
+                        key={d.country.name}
                         id={popularOptionId(d.country)}
                         role="option"
                         aria-selected={flatIndex === active}
@@ -247,7 +253,7 @@ export default function CountryAutocomplete({ id, label, placeholder, value, onC
         <ul id={listboxId} role="listbox" className="listbox" aria-label={`${label} suggestions`}>
           {options.map((c, i) => (
             <li
-              key={c.code}
+              key={c.name}
               id={optionId(c)}
               role="option"
               aria-selected={i === active}

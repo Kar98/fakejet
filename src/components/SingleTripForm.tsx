@@ -22,7 +22,7 @@ export default function SingleTripForm({ onSubmitted }: QuoteFormProps) {
         e.preventDefault();
         submit({
           tripType: "single",
-          destinationCode: destination?.code,
+          destination: destination?.name,
           departDate: departing,
           returnDate: returning,
           age,

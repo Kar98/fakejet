@@ -3,6 +3,7 @@
  * age, excess and promo code adjustments.
  * Shared by the server (API) and the client (plan-options page).
  */
+import type { CountryName } from "./countries";
 import { COUNTRY_DISCOUNTS } from "./country-discounts";
 import type { AnnualRegion, Country, CountryRegion, PlanCode, TripType } from "./types";
 
@@ -39,8 +40,16 @@ type Tier = 1 | 2 | 3 | 4;
 /** Percentage added to the base rate for each destination tier. */
 const TIER_INCREASE: Record<Tier, number> = { 1: 0, 2: 20, 3: 40, 4: 60 };
 
-/** Tier 1 destinations by country code, whatever their region. The cruises are priced like Australia. */
-const TIER_1_CODES = ["AU", "GB", "US", "CA", "NZ", "CRUISE-AU", "CRUISE-SWP"];
+/** Tier 1 destinations by country name, whatever their region. The cruises are priced like Australia. */
+const TIER_1_COUNTRIES: string[] = [
+  "Australia",
+  "United Kingdom",
+  "United States",
+  "Canada",
+  "New Zealand",
+  "Australia - Domestic Cruise",
+  "South West Pacific Cruise",
+] satisfies CountryName[];
 
 /** Tier of every other destination, by region. */
 const TIER_FOR_REGION: Record<CountryRegion, Tier> = {
@@ -98,7 +107,8 @@ export interface PricingInput {
   startDate: string;
   endDate: string;
   age: number;
-  destination?: Pick<Country, "code" | "region"> | null;
+  /** The actual country, not a display label such as "England" or "Australia inbound". */
+  destination?: Country | null;
   /** Only for legacy annual quotes saved with a region instead of a destination. */
   annualRegion?: AnnualRegion | null;
   maxTripDays?: number | null;
@@ -106,13 +116,19 @@ export interface PricingInput {
 }
 
 function tierFor({ destination, annualRegion }: PricingInput): Tier {
-  if (destination) return TIER_1_CODES.includes(destination.code) ? 1 : TIER_FOR_REGION[destination.region];
+  if (destination) return TIER_1_COUNTRIES.includes(destination.name) ? 1 : TIER_FOR_REGION[destination.region];
   return annualRegion ? TIER_FOR_ANNUAL_REGION[annualRegion] : 4;
+}
+
+/** Percentage off for a destination. */
+function countryDiscount(destination: PricingInput["destination"]): number {
+  const discounts: Record<string, number | undefined> = COUNTRY_DISCOUNTS;
+  return (destination && discounts[destination.name]) ?? 0;
 }
 
 /** Applies the destination's tier increase, then its country discount. */
 function destinationMultiplier(input: PricingInput): number {
-  const discount = COUNTRY_DISCOUNTS[input.destination?.code ?? ""] ?? 0;
+  const discount = countryDiscount(input.destination);
   return (1 + TIER_INCREASE[tierFor(input)] / 100) * (1 - discount / 100);
 }
 

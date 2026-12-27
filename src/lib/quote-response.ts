@@ -10,19 +10,17 @@ export function pricingInputFor(q: QuoteRecord): PricingInput {
     startDate: q.start_date,
     endDate: q.end_date,
     age: q.traveller_age,
-    destination: destinationFor(q),
+    destination: getCountry(q.destination),
     annualRegion: q.region,
     maxTripDays: q.max_trip_days,
     promoCode: q.promo_code,
   };
 }
 
-/** Inbound always shows the fixed "Australia inbound" destination, including quotes saved before it existed. */
-function destinationFor(q: QuoteRecord): Country | null {
-  if (q.trip_type === "inbound") {
-    return { code: "AU", region: "pacific", ...getCountry("AU"), name: INBOUND_DESTINATION };
-  }
-  return getCountry(q.destination_code);
+/** The destination to show. Inbound shows "Australia inbound" but is priced as Australia, so don't price with this. */
+function displayDestination(q: QuoteRecord): Country | null {
+  const country = getCountry(q.destination);
+  return country && q.trip_type === "inbound" ? { ...country, name: INBOUND_DESTINATION } : country;
 }
 
 function discountPercent(code: string | null): number | null {
@@ -34,7 +32,7 @@ export function toQuoteResponse(q: QuoteRecord): QuoteResponse {
   return {
     id: q.id,
     tripType: q.trip_type,
-    destination: destinationFor(q),
+    destination: displayDestination(q),
     maxTripDays: q.max_trip_days,
     startDate: q.start_date,
     endDate: q.end_date,
@@ -66,7 +64,7 @@ export function toQuoteSummary(q: QuoteRecord): QuoteSummary {
   return {
     id: q.id,
     tripType: q.trip_type,
-    destination: destinationFor(q)?.name ?? null,
+    destination: displayDestination(q)?.name ?? null,
     startDate: q.start_date,
     endDate: q.end_date,
     status: q.status,

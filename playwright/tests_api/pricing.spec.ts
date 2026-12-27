@@ -19,24 +19,24 @@ const dates = { departDate: isoDate(10), returnDate: isoDate(19) };
 
 test.describe("Quote pricing tiers", () => {
   const cases = [
-    { code: "AU", rule: "Tier 1", cents: 10000 },
-    { code: "GB", rule: "Tier 1", cents: 10000 },
-    { code: "US", rule: "Tier 1", cents: 10000 },
-    { code: "CA", rule: "Tier 1", cents: 10000 },
-    { code: "NZ", rule: "Tier 1", cents: 10000 },
-    { code: "CRUISE-AU", rule: "Tier 1", cents: 10000 },
-    { code: "CRUISE-SWP", rule: "Tier 1", cents: 10000 },
-    { code: "JP", rule: "Tier 2", cents: 12000 },
-    { code: "RU", rule: "Tier 2", cents: 12000 },
-    { code: "FR", rule: "Tier 3", cents: 14000 },
-    { code: "FJ", rule: "Tier 4", cents: 16000 },
-    { code: "AE", rule: "Tier 4", cents: 16000 },
-    { code: "BR", rule: "Tier 4", cents: 16000 },
-    { code: "AR", rule: "Tier 4 less the 10% country discount", cents: 14400 },
+    { destination: "Australia", rule: "Tier 1", cents: 10000 },
+    { destination: "United Kingdom", rule: "Tier 1", cents: 10000 },
+    { destination: "United States", rule: "Tier 1", cents: 10000 },
+    { destination: "Canada", rule: "Tier 1", cents: 10000 },
+    { destination: "New Zealand", rule: "Tier 1", cents: 10000 },
+    { destination: "Australia - Domestic Cruise", rule: "Tier 1", cents: 10000 },
+    { destination: "South West Pacific Cruise", rule: "Tier 1", cents: 10000 },
+    { destination: "Japan", rule: "Tier 2", cents: 12000 },
+    { destination: "Russia", rule: "Tier 2", cents: 12000 },
+    { destination: "France", rule: "Tier 3", cents: 14000 },
+    { destination: "Fiji", rule: "Tier 4", cents: 16000 },
+    { destination: "United Arab Emirates", rule: "Tier 4", cents: 16000 },
+    { destination: "Brazil", rule: "Tier 4", cents: 16000 },
+    { destination: "Argentina", rule: "Tier 4 less the 10% country discount", cents: 14400 },
   ];
-  for (const { code, rule, cents } of cases) {
-    test(`When quoting a single trip to ${code}, then the price is ${rule}`, async ({ request }) => {
-      expect(await comprehensivePrice(request, { tripType: "single", destinationCode: code, ...dates })).toBe(cents);
+  for (const { destination, rule, cents } of cases) {
+    test(`When quoting a single trip to ${destination}, then the price is ${rule}`, async ({ request }) => {
+      expect(await comprehensivePrice(request, { tripType: "single", destination, ...dates })).toBe(cents);
     });
   }
 
@@ -46,7 +46,7 @@ test.describe("Quote pricing tiers", () => {
 
   test("When quoting an annual multitrip, then the tier and discount apply to the flat annual price", async ({ request }) => {
     const annual = { tripType: "annual", departDate: isoDate(10), maxTripDays: 30 };
-    expect(await comprehensivePrice(request, { ...annual, destinationCode: "NZ" })).toBe(35000);
-    expect(await comprehensivePrice(request, { ...annual, destinationCode: "AR" })).toBe(50400);
+    expect(await comprehensivePrice(request, { ...annual, destination: "New Zealand" })).toBe(35000);
+    expect(await comprehensivePrice(request, { ...annual, destination: "Argentina" })).toBe(50400);
   });
 });

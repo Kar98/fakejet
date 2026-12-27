@@ -24,7 +24,7 @@ export default function AnnualForm({ onSubmitted }: QuoteFormProps) {
         e.preventDefault();
         submit({
           tripType: "annual",
-          destinationCode: destination?.code,
+          destination: destination?.name,
           departDate: departing,
           maxTripDays: maxDays,
           age,
