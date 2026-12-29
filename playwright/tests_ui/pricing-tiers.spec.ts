@@ -10,7 +10,7 @@ function isoDate(daysFromNow: number): string {
 
 test.describe("Pricing tiers UI display", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
   });
 
   test(
@@ -18,11 +18,17 @@ test.describe("Pricing tiers UI display", () => {
     { tag: ["@KAN-6"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      await page.getByLabel("Destination").fill("Argentina");
-      await page
+      const destination = page.getByLabel("Destination");
+      const option = page
         .getByRole("listbox", { name: "Destination suggestions" })
-        .getByRole("option", { name: "Argentina", exact: true })
-        .click();
+        .getByRole("option", { name: "Argentina", exact: true });
+
+      await expect(async () => {
+        await destination.fill("");
+        await destination.fill("Argentina");
+        await expect(option).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 10000 });
+      await option.click();
 
       await page.getByLabel("Departing").fill(isoDate(10));
       await page.getByLabel("Returning").fill(isoDate(19));
@@ -51,10 +57,13 @@ test.describe("Pricing tiers UI display", () => {
     { tag: ["@KAN-6"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      await page.getByLabel("Destination").click();
-
+      const destination = page.getByLabel("Destination");
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
-      await expect(panel).toBeVisible();
+
+      await expect(async () => {
+        await destination.click();
+        await expect(panel).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 10000 });
       await panel.getByRole("option", { name: "England", exact: true }).click();
 
       await page.getByLabel("Departing").fill(isoDate(10));
