@@ -12,7 +12,7 @@ function dateRange(days: number, startOffsetDays = 10): { departDate: string; re
 
 test.describe("Pricing structure UI display", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
   });
 
   test(
@@ -22,8 +22,16 @@ test.describe("Pricing structure UI display", () => {
       const { departDate, returnDate } = dateRange(10);
 
       await page.getByLabel("Single Trip").check();
-      await page.getByLabel("Destination").fill("Arg");
-      await page.getByRole("option", { name: "Argentina", exact: true }).click();
+      const destination = page.getByLabel("Destination");
+      const argentinaOption = page.getByRole("option", { name: "Argentina", exact: true });
+      await expect(async () => {
+        await destination.clear();
+        await destination.fill("Arg");
+        await expect(argentinaOption).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 10000 });
+      await argentinaOption.click();
+      await expect(destination).toHaveValue("Argentina");
+
       await page.getByLabel("Departing").fill(departDate);
       await page.getByLabel("Returning").fill(returnDate);
       await page.getByLabel("Age of traveller").fill("30");
@@ -54,8 +62,10 @@ test.describe("Pricing structure UI display", () => {
       const destination = page.getByLabel("Destination");
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
-      await destination.click();
-      await expect(panel).toBeVisible();
+      await expect(async () => {
+        await destination.click();
+        await expect(panel).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 10000 });
       await panel.getByRole("option", { name: "England", exact: true }).click();
       await expect(destination).toHaveValue("England");
 
