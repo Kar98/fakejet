@@ -29,7 +29,6 @@ export async function POST(request: Request) {
       quote = {
         trip_type: "single",
         destination: String(input.destination),
-        region: null,
         max_trip_days: null,
         start_date: String(input.departDate),
         end_date: String(input.returnDate),
@@ -41,7 +40,6 @@ export async function POST(request: Request) {
       quote = {
         trip_type: "annual",
         destination: String(input.destination),
-        region: null,
         max_trip_days: Number(input.maxTripDays),
         start_date: String(input.departDate),
         end_date: oneYearCoverEnd(String(input.departDate)),
@@ -53,7 +51,6 @@ export async function POST(request: Request) {
       quote = {
         trip_type: "inbound",
         destination: "Australia",
-        region: null,
         max_trip_days: null,
         start_date: String(input.departDate),
         end_date: String(input.returnDate),

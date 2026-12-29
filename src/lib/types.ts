@@ -7,9 +7,6 @@ export type CountryRegion =
   | "americas"
   | "africa_middle_east";
 
-/** Legacy: region of Annual Multitrip quotes saved before they used a destination. */
-export type AnnualRegion = "worldwide" | "worldwide_ex_americas" | "pacific_asia";
-
 export type PlanCode = "comprehensive" | "essentials" | "basic";
 
 export interface Country {
@@ -48,8 +45,6 @@ export interface QuoteRecord {
   trip_type: TripType;
   /** Country name. Inbound quotes are always for Australia. */
   destination: string | null;
-  /** Legacy: Annual Multitrip region from before it used a destination. Always null for new quotes. */
-  region: AnnualRegion | null;
   max_trip_days: number | null;
   start_date: string;
   end_date: string;

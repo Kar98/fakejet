@@ -5,7 +5,7 @@
  */
 import type { CountryName } from "./countries";
 import { COUNTRY_DISCOUNTS } from "./country-discounts";
-import type { AnnualRegion, Country, CountryRegion, PlanCode, TripType } from "./types";
+import type { Country, CountryRegion, PlanCode, TripType } from "./types";
 
 export const PLAN_NAMES: Record<PlanCode, string> = {
   comprehensive: "Comprehensive",
@@ -60,13 +60,6 @@ const TIER_FOR_REGION: Record<CountryRegion, Tier> = {
   africa_middle_east: 4,
 };
 
-/** Tier for legacy annual quotes, which have a region instead of a destination. */
-const TIER_FOR_ANNUAL_REGION: Record<AnnualRegion, Tier> = {
-  pacific_asia: 2,
-  worldwide_ex_americas: 3,
-  worldwide: 4,
-};
-
 const ANNUAL_MAX_DAYS_FACTOR: Record<number, number> = {
   15: 0.85,
   30: 1.0,
@@ -109,15 +102,13 @@ export interface PricingInput {
   age: number;
   /** The actual country, not a display label such as "England" or "Australia inbound". */
   destination?: Country | null;
-  /** Only for legacy annual quotes saved with a region instead of a destination. */
-  annualRegion?: AnnualRegion | null;
   maxTripDays?: number | null;
   promoCode?: string | null;
 }
 
-function tierFor({ destination, annualRegion }: PricingInput): Tier {
-  if (destination) return TIER_1_COUNTRIES.includes(destination.name) ? 1 : TIER_FOR_REGION[destination.region];
-  return annualRegion ? TIER_FOR_ANNUAL_REGION[annualRegion] : 4;
+function tierFor({ destination }: PricingInput): Tier {
+  if (!destination) return 4;
+  return TIER_1_COUNTRIES.includes(destination.name) ? 1 : TIER_FOR_REGION[destination.region];
 }
 
 /** Percentage off for a destination. */

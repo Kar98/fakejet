@@ -27,7 +27,6 @@ CREATE TABLE IF NOT EXISTS quotes (
   id TEXT PRIMARY KEY,
   trip_type TEXT NOT NULL,
   destination TEXT REFERENCES countries(name),
-  region TEXT,
   max_trip_days INTEGER,
   start_date TEXT NOT NULL,
   end_date TEXT NOT NULL,
@@ -165,7 +164,6 @@ export type NewQuote = Pick<
   QuoteRecord,
   | "trip_type"
   | "destination"
-  | "region"
   | "max_trip_days"
   | "start_date"
   | "end_date"
@@ -178,14 +176,13 @@ export function insertQuote(q: NewQuote, userId: string | null = null): string {
   const id = randomUUID();
   db()
     .prepare(
-      `INSERT INTO quotes (id, trip_type, destination, region, max_trip_days,
-        start_date, end_date, traveller_age, promo_code, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO quotes (id, trip_type, destination, max_trip_days,
+        start_date, end_date, traveller_age, promo_code, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
       q.trip_type,
       q.destination,
-      q.region,
       q.max_trip_days,
       q.start_date,
       q.end_date,
