@@ -29,7 +29,7 @@ test.describe("Popular destinations panel", () => {
       await expect(panel.getByRole("group", { name: "Oceania" })).toBeVisible();
       await expect(panel.getByRole("group", { name: "Europe" })).toBeVisible();
       await expect(panel.getByRole("group", { name: "Americas" })).toBeVisible();
-      await expect(panel).toContainText("Not Sure? See region List");
+      await expect(panel).toContainText("Not Sure? See region list");
     },
   );
 
