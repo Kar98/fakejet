@@ -30,7 +30,7 @@ export const DEFAULT_EXCESS = 200;
 export const MAX_TRIP_DAYS_OPTIONS = [15, 30, 45, 60];
 
 /** Comprehensive rate (AUD) per person per day, for Single Trip and Inbound. */
-const BASE_DAILY_RATE = 10;
+const BASE_DAILY_RATE = 12;
 
 /** Comprehensive flat annual price (AUD), for Annual Multitrip. */
 const BASE_ANNUAL_PRICE = 350;
