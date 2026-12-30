@@ -2,7 +2,7 @@ import { test } from "../fixtures/extend";
 import { expect, type Page } from "@playwright/test";
 
 async function selectDestinationOption(page: Page, query: string, optionName: string) {
-  const destination = page.getByLabel("Destination");
+  const destination = page.getByRole("combobox", { name: "Destination" });
   const option = page.getByRole("option", { name: optionName, exact: true });
   await expect(async () => {
     await destination.clear();
@@ -143,7 +143,7 @@ test.describe("Destination Autocomplete", () => {
 
   test("When typing characters in the destination input, then the destination autocomplete dropdown displays matching locations", async ({ page }) => {
     await page.getByLabel("Single Trip").check();
-    const destination = page.getByLabel("Destination");
+    const destination = page.getByRole("combobox", { name: "Destination" });
     const listbox = page.getByRole("listbox", { name: "Destination suggestions" });
 
     // Verify dropdown displays matching locations
@@ -162,7 +162,7 @@ test.describe("Destination Autocomplete", () => {
     await selectDestinationOption(page, "New Z", "New Zealand");
 
     // Verify input is populated
-    await expect(page.getByLabel("Destination")).toHaveValue("New Zealand");
+    await expect(page.getByRole("combobox", { name: "Destination" })).toHaveValue("New Zealand");
     await expect(page.getByRole("listbox", { name: "Destination suggestions" })).toBeHidden();
   });
 });
@@ -177,7 +177,7 @@ test.describe("Quote / Pricing", () => {
     { tag: ["@KAN-7"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const option = page.getByRole("option", { name: "New Zealand", exact: true });
       await expect(async () => {
         await destination.clear();
