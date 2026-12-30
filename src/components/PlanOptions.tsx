@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Field from "./Field";
 import { formatCents, formatDate, PLAN_NAMES } from "@/lib/pricing";
 import { validateSave } from "@/lib/validation";
@@ -27,6 +27,9 @@ export default function PlanOptions() {
     })().catch(() => done({ status: "not-found" }));
     return () => {
       cancelled = true;
+      // With Cache Components, Next.js hides this page instead of unmounting it. Drop the quote as it's hidden, so
+      // coming back to it loads it again rather than showing it as it was, e.g. as a draft after it's been saved.
+      setResult(null);
     };
   }, [quoteId]);
 
@@ -54,6 +57,7 @@ export default function PlanOptions() {
 }
 
 function QuoteView({ quote }: { quote: QuoteResponse }) {
+  const router = useRouter();
   const saved = quote.saved;
   const [excess, setExcess] = useState(saved?.excess ?? quote.defaultExcess);
   const [plan, setPlan] = useState<PlanCode | null>(saved?.planCode ?? null);
@@ -117,6 +121,8 @@ function QuoteView({ quote }: { quote: QuoteResponse }) {
       setReference(body.reference);
       setJustSaved(true);
       setShowSaveForm(false);
+      // "My quotes" may already have been prefetched with this quote as a draft.
+      router.refresh();
     } catch {
       setErrors({ "save-form": "Something went wrong. Please try again." });
     } finally {
@@ -156,8 +162,8 @@ function QuoteView({ quote }: { quote: QuoteResponse }) {
             </dd>
           </div>
           <div>
-            <dt>Traveller age</dt>
-            <dd id="summary-age">{quote.age}</dd>
+            <dt>Travellers</dt>
+            <dd id="summary-travellers">{quote.ages.length}</dd>
           </div>
           {quote.promoCode && (
             <div>

@@ -12,7 +12,7 @@ function dateRange(days: number, startOffsetDays = 10): { departDate: string; re
 }
 
 async function selectDestinationByAutocomplete(page: Page, query: string, optionName: string) {
-  const destination = page.getByLabel("Destination");
+  const destination = page.getByRole("combobox", { name: "Destination" });
   const option = page.getByRole("option", { name: optionName, exact: true });
   await expect(async () => {
     await destination.clear();
@@ -87,7 +87,7 @@ test.describe("Pricing structure UI display", () => {
       const { departDate, returnDate } = dateRange(10);
 
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
 
       await expect(async () => {

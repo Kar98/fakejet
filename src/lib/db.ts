@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS quotes (
   start_date TEXT NOT NULL,
   end_date TEXT NOT NULL,
   traveller_age INTEGER NOT NULL,
+  traveller_ages TEXT,
   promo_code TEXT,
   status TEXT NOT NULL DEFAULT 'draft',
   plan_code TEXT,
@@ -70,6 +71,12 @@ function dropCountryCodeTables(db: DatabaseSync) {
   db.exec("BEGIN; DROP TABLE quotes; DROP TABLE IF EXISTS popular_destinations; DROP TABLE countries; COMMIT;");
 }
 
+/** Adds the column for several travellers to a quotes table created before it existed. Its quotes are kept. */
+function addTravellerAges(db: DatabaseSync) {
+  const columns = db.prepare("PRAGMA table_info(quotes)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "traveller_ages")) db.exec("ALTER TABLE quotes ADD COLUMN traveller_ages TEXT");
+}
+
 function open(): DatabaseSync {
   mkdirSync(DATA_DIR, { recursive: true });
   const db = new DatabaseSync(DB_PATH);
@@ -79,6 +86,7 @@ function open(): DatabaseSync {
   db.exec("PRAGMA journal_mode = WAL;");
   dropCountryCodeTables(db);
   db.exec(SCHEMA);
+  addTravellerAges(db);
   db.exec("CREATE INDEX IF NOT EXISTS quotes_user_id ON quotes(user_id)");
   // Add any seed countries the database doesn't have yet, so existing databases pick up new ones.
   const insertCountry = db.prepare("INSERT OR IGNORE INTO countries (name, region) VALUES (?, ?)");
@@ -101,7 +109,7 @@ function open(): DatabaseSync {
 }
 
 /** Bump when the schema or seeding changes, so a connection kept across dev hot reloads is set up again. */
-const SETUP_VERSION = 5;
+const SETUP_VERSION = 6;
 
 // Reuse one connection across dev hot reloads.
 const globalForDb = globalThis as unknown as { fakejetDb?: DatabaseSync; fakejetDbVersion?: number };
@@ -167,9 +175,8 @@ export type NewQuote = Pick<
   | "max_trip_days"
   | "start_date"
   | "end_date"
-  | "traveller_age"
   | "promo_code"
->;
+> & { ages: number[] };
 
 /** Creates a draft quote. `userId` is the logged-in user, if any, so it shows under their quotes. */
 export function insertQuote(q: NewQuote, userId: string | null = null): string {
@@ -177,7 +184,7 @@ export function insertQuote(q: NewQuote, userId: string | null = null): string {
   db()
     .prepare(
       `INSERT INTO quotes (id, trip_type, destination, max_trip_days,
-        start_date, end_date, traveller_age, promo_code, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        start_date, end_date, traveller_age, traveller_ages, promo_code, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
@@ -186,7 +193,8 @@ export function insertQuote(q: NewQuote, userId: string | null = null): string {
       q.max_trip_days,
       q.start_date,
       q.end_date,
-      q.traveller_age,
+      q.ages[0],
+      JSON.stringify(q.ages),
       q.promo_code,
       userId,
     );

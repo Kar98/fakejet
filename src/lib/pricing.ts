@@ -1,6 +1,6 @@
 /**
  * Quote pricing: a base rate, plus the destination's tier increase, less any country discount, then the plan,
- * age, excess and promo code adjustments.
+ * age, excess and promo code adjustments. The price is the total for every traveller, each with their own age loading.
  * Shared by the server (API) and the client (plan-options page).
  */
 import type { CountryName } from "./countries";
@@ -32,7 +32,7 @@ export const MAX_TRIP_DAYS_OPTIONS = [15, 30, 45, 60];
 /** Comprehensive rate (AUD) per person per day, for Single Trip and Inbound. */
 const BASE_DAILY_RATE = 12;
 
-/** Comprehensive flat annual price (AUD), for Annual Multitrip. */
+/** Comprehensive flat annual price (AUD) per person, for Annual Multitrip. */
 const BASE_ANNUAL_PRICE = 350;
 
 type Tier = 1 | 2 | 3 | 4;
@@ -99,7 +99,8 @@ export interface PricingInput {
   tripType: TripType;
   startDate: string;
   endDate: string;
-  age: number;
+  /** Age of each traveller. */
+  ages: number[];
   /** The actual country, not a display label such as "England" or "Australia inbound". */
   destination?: Country | null;
   maxTripDays?: number | null;
@@ -123,7 +124,7 @@ function destinationMultiplier(input: PricingInput): number {
   return (1 + TIER_INCREASE[tierFor(input)] / 100) * (1 - discount / 100);
 }
 
-/** Comprehensive price in dollars, before destination, plan, age and excess adjustments. */
+/** Comprehensive price per person in dollars, before destination, plan, age and excess adjustments. */
 function basePrice(input: PricingInput): number {
   if (input.tripType === "annual") {
     return BASE_ANNUAL_PRICE * (ANNUAL_MAX_DAYS_FACTOR[input.maxTripDays ?? 30] ?? 1);
@@ -131,13 +132,13 @@ function basePrice(input: PricingInput): number {
   return BASE_DAILY_RATE * tripDays(input.startDate, input.endDate);
 }
 
-/** Final price in cents, after any promo code discount. */
+/** Final price in cents for all travellers, after any promo code discount. */
 export function priceCents(input: PricingInput, plan: PlanCode, excess: number): number {
   const dollars =
     basePrice(input) *
     destinationMultiplier(input) *
     PLAN_MULTIPLIER[plan] *
-    ageLoading(input.age) *
+    input.ages.reduce((sum, age) => sum + ageLoading(age), 0) *
     (EXCESS_MULTIPLIER[excess] ?? 1) *
     (1 - (promoDiscount(input.promoCode) ?? 0));
   return Math.round(dollars * 100);

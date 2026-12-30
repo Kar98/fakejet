@@ -4,6 +4,7 @@ import { useState } from "react";
 import CountryAutocomplete from "./CountryAutocomplete";
 import Field from "./Field";
 import FormFooter from "./FormFooter";
+import TravellerAges from "./TravellerAges";
 import { useQuoteSubmit, type QuoteFormProps } from "./useQuoteSubmit";
 import { MAX_TRIP_DAYS_OPTIONS } from "@/lib/pricing";
 import type { Country } from "@/lib/types";
@@ -13,7 +14,7 @@ export default function AnnualForm({ onSubmitted }: QuoteFormProps) {
   const [destination, setDestination] = useState<Country | null>(null);
   const [departing, setDeparting] = useState("");
   const [maxDays, setMaxDays] = useState("");
-  const [age, setAge] = useState("");
+  const [ages, setAges] = useState([""]);
   const { errors, submitting, submit, promo } = useQuoteSubmit(onSubmitted);
 
   return (
@@ -27,7 +28,7 @@ export default function AnnualForm({ onSubmitted }: QuoteFormProps) {
           destination: destination?.name,
           departDate: departing,
           maxTripDays: maxDays,
-          age,
+          ages,
         });
       }}
     >
@@ -55,9 +56,7 @@ export default function AnnualForm({ onSubmitted }: QuoteFormProps) {
             </select>
           )}
         </Field>
-        <Field id="traveller-age" label="Age of traveller" error={errors["traveller-age"]}>
-          {(p) => <input {...p} type="text" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value)} />}
-        </Field>
+        <TravellerAges ages={ages} onChange={setAges} errors={errors} />
       </div>
       <FormFooter errors={errors} submitting={submitting} promo={promo} />
     </form>

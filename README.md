@@ -20,6 +20,7 @@ Other scripts: `npm run build`, `npm start` (production, port 3100), `npm run li
 - Countries are identified by name, spelled as in `src/lib/countries.ts`, in the database, the API (`destination` in `POST /api/quotes`) and the pricing rules. A database from when they had codes is upgraded on startup: its quotes and any edits to the popular destinations are deleted, and user accounts are kept.
 - To reset all state, stop the server and delete the `data/` folder.
 - Prices come from `src/lib/pricing.ts`: a base rate plus an increase for the destination's tier. Country discounts, applied after the tier, are listed by country name in `src/lib/country-discounts.ts`.
+- A quote covers 1 to 8 travellers, sent as `ages` in `POST /api/quotes` (or `age` for just one). The price is the total for all of them, each with their own age loading.
 - The popular destinations shown when the Destination field is clicked come from the `popular_destinations` table, served by `GET /api/popular-destinations`. It's seeded once from `src/lib/popular-destinations.ts`; after that, edit the table to change the list (`label` is the text shown, `country_name` is the country the quote uses).
 
 ## User accounts

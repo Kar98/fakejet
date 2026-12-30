@@ -17,7 +17,7 @@ test.describe("See region list", () => {
     { tag: ["@KAN-5"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const suggestions = page.getByRole("listbox", { name: "Destination suggestions" });
 
@@ -45,7 +45,7 @@ test.describe("See region list", () => {
     { tag: ["@KAN-5"] },
     async ({ page }) => {
       await page.getByLabel("Annual Multitrip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const suggestions = page.getByRole("listbox", { name: "Destination suggestions" });
 
@@ -69,7 +69,7 @@ test.describe("See region list", () => {
     "When a country is clicked from the all-countries dropdown opened via See region list, then the Destination field displays that country and the dropdown closes",
     { tag: ["@KAN-5"] },
     async ({ page }) => {
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const suggestions = page.getByRole("listbox", { name: "Destination suggestions" });
 
@@ -92,7 +92,7 @@ test.describe("See region list", () => {
     { tag: ["@KAN-5"] },
     async ({ page }) => {
       await page.getByLabel("Single Trip").check();
-      const destination = page.getByLabel("Destination");
+      const destination = page.getByRole("combobox", { name: "Destination" });
       const panel = page.getByRole("listbox", { name: "Popular destinations" });
       const suggestions = page.getByRole("listbox", { name: "Destination suggestions" });
 

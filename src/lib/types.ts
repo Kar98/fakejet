@@ -34,6 +34,9 @@ export interface QuoteInput {
   departDate?: string;
   returnDate?: string;
   maxTripDays?: number | string;
+  /** Age of each traveller, from 1 to MAX_TRAVELLERS of them. */
+  ages?: (number | string)[];
+  /** Shorthand for `ages` with one traveller. Ignored if `ages` is given. */
   age?: number | string;
   /** Optional. Must be one of PROMO_CODES (any case); its discount is taken off every price. */
   promoCode?: string;
@@ -48,7 +51,10 @@ export interface QuoteRecord {
   max_trip_days: number | null;
   start_date: string;
   end_date: string;
+  /** The first traveller's age. */
   traveller_age: number;
+  /** JSON array of every traveller's age. Null on quotes made before quotes could have several travellers. */
+  traveller_ages: string | null;
   promo_code: string | null;
   status: "draft" | "saved";
   plan_code: PlanCode | null;
@@ -119,7 +125,8 @@ export interface QuoteResponse {
   maxTripDays: number | null;
   startDate: string;
   endDate: string;
-  age: number;
+  /** Age of each traveller. */
+  ages: number[];
   promoCode: string | null;
   /** Percentage off for the promo code, e.g. 10. Null if there's no valid code. */
   promoDiscountPercent: number | null;

@@ -1,7 +1,7 @@
 import { getCountry, insertQuote, type NewQuote } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { readJson, validationError } from "@/lib/api";
-import { validateQuote } from "@/lib/validation";
+import { requestedAges, validateQuote } from "@/lib/validation";
 import { normalisePromoCode } from "@/lib/pricing";
 import type { QuoteInput } from "@/lib/types";
 
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const errors = validateQuote(input, known);
   if (Object.keys(errors).length > 0) return validationError(errors);
 
-  const age = Number(input.age);
+  const ages = requestedAges(input).map(Number);
   const promoCode = input.promoCode ? normalisePromoCode(String(input.promoCode)) || null : null;
   let quote: NewQuote;
   switch (input.tripType) {
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         max_trip_days: null,
         start_date: String(input.departDate),
         end_date: String(input.returnDate),
-        traveller_age: age,
+        ages,
         promo_code: promoCode,
       };
       break;
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
         max_trip_days: Number(input.maxTripDays),
         start_date: String(input.departDate),
         end_date: oneYearCoverEnd(String(input.departDate)),
-        traveller_age: age,
+        ages,
         promo_code: promoCode,
       };
       break;
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
         max_trip_days: null,
         start_date: String(input.departDate),
         end_date: String(input.returnDate),
-        traveller_age: age,
+        ages,
         promo_code: promoCode,
       };
   }
