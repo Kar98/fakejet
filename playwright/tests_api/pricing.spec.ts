@@ -14,39 +14,47 @@ function isoDate(daysFromNow: number): string {
   return new Date(Date.now() + daysFromNow * 86_400_000).toISOString().slice(0, 10);
 }
 
-// 10 days inclusive, so the base price is 10 × $10 = $100.
+// 10 days inclusive, so the base price is 10 × $12 = $120.
 const dates = { departDate: isoDate(10), returnDate: isoDate(19) };
 
 test.describe("Quote pricing tiers", () => {
   const cases = [
-    { destination: "Australia", rule: "Tier 1", cents: 10000 },
-    { destination: "United Kingdom", rule: "Tier 1", cents: 10000 },
-    { destination: "United States", rule: "Tier 1", cents: 10000 },
-    { destination: "Canada", rule: "Tier 1", cents: 10000 },
-    { destination: "New Zealand", rule: "Tier 1", cents: 10000 },
-    { destination: "Australia - Domestic Cruise", rule: "Tier 1", cents: 10000 },
-    { destination: "South West Pacific Cruise", rule: "Tier 1", cents: 10000 },
-    { destination: "Japan", rule: "Tier 2", cents: 12000 },
-    { destination: "Russia", rule: "Tier 2", cents: 12000 },
-    { destination: "France", rule: "Tier 3", cents: 14000 },
-    { destination: "Fiji", rule: "Tier 4", cents: 16000 },
-    { destination: "United Arab Emirates", rule: "Tier 4", cents: 16000 },
-    { destination: "Brazil", rule: "Tier 4", cents: 16000 },
-    { destination: "Argentina", rule: "Tier 4 less the 10% country discount", cents: 14400 },
+    { destination: "Australia", rule: "Tier 1", cents: 12000 },
+    { destination: "United Kingdom", rule: "Tier 1", cents: 12000 },
+    { destination: "United States", rule: "Tier 1", cents: 12000 },
+    { destination: "Canada", rule: "Tier 1", cents: 12000 },
+    { destination: "New Zealand", rule: "Tier 1", cents: 12000 },
+    { destination: "Australia - Domestic Cruise", rule: "Tier 1", cents: 12000 },
+    { destination: "South West Pacific Cruise", rule: "Tier 1", cents: 12000 },
+    { destination: "Japan", rule: "Tier 2", cents: 14400 },
+    { destination: "Russia", rule: "Tier 2", cents: 14400 },
+    { destination: "France", rule: "Tier 3", cents: 16800 },
+    { destination: "Fiji", rule: "Tier 4", cents: 19200 },
+    { destination: "United Arab Emirates", rule: "Tier 4", cents: 19200 },
+    { destination: "Brazil", rule: "Tier 4", cents: 19200 },
+    { destination: "Argentina", rule: "Tier 4 less the 10% country discount", cents: 17280 },
   ];
   for (const { destination, rule, cents } of cases) {
-    test(`When quoting a single trip to ${destination}, then the price is ${rule}`, async ({ request }) => {
-      expect(await comprehensivePrice(request, { tripType: "single", destination, ...dates })).toBe(cents);
-    });
+    test(
+      `When quoting a single trip to ${destination}, then the price is ${rule}`,
+      { tag: ["@KAN-7"] },
+      async ({ request }) => {
+        expect(await comprehensivePrice(request, { tripType: "single", destination, ...dates })).toBe(cents);
+      },
+    );
   }
 
-  test("When quoting an inbound trip, then the price is Tier 1", async ({ request }) => {
-    expect(await comprehensivePrice(request, { tripType: "inbound", ...dates })).toBe(10000);
+  test("When quoting an inbound trip, then the price is Tier 1", { tag: ["@KAN-7"] }, async ({ request }) => {
+    expect(await comprehensivePrice(request, { tripType: "inbound", ...dates })).toBe(12000);
   });
 
-  test("When quoting an annual multitrip, then the tier and discount apply to the flat annual price", async ({ request }) => {
-    const annual = { tripType: "annual", departDate: isoDate(10), maxTripDays: 30 };
-    expect(await comprehensivePrice(request, { ...annual, destination: "New Zealand" })).toBe(35000);
-    expect(await comprehensivePrice(request, { ...annual, destination: "Argentina" })).toBe(50400);
-  });
+  test(
+    "When quoting an annual multitrip, then the tier and discount apply to the flat annual price",
+    { tag: ["@KAN-7"] },
+    async ({ request }) => {
+      const annual = { tripType: "annual", departDate: isoDate(10), maxTripDays: 30 };
+      expect(await comprehensivePrice(request, { ...annual, destination: "New Zealand" })).toBe(35000);
+      expect(await comprehensivePrice(request, { ...annual, destination: "Argentina" })).toBe(50400);
+    },
+  );
 });

@@ -1,9 +1,20 @@
 import { test } from "../fixtures/extend";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+async function selectDestinationOption(page: Page, query: string, optionName: string) {
+  const destination = page.getByLabel("Destination");
+  const option = page.getByRole("option", { name: optionName, exact: true });
+  await expect(async () => {
+    await destination.clear();
+    await destination.fill(query);
+    await expect(option).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 10000 });
+  await option.click();
+}
 
 test.describe("Search / Trip Types", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
   });
 
   test("When booking a single trip with valid details, then the search results display correctly", async ({ page }) => {
@@ -11,8 +22,7 @@ test.describe("Search / Trip Types", () => {
     await page.getByLabel("Single Trip").check();
 
     // Fill Destination
-    await page.getByLabel("Destination").fill("New Z");
-    await page.getByRole("option", { name: "New Zealand" }).click();
+    await selectDestinationOption(page, "New Z", "New Zealand");
 
     // Fill Dates
     const today = new Date();
@@ -36,12 +46,14 @@ test.describe("Search / Trip Types", () => {
   });
 
   test("When booking a multi trip with valid details, then the search results display correctly", async ({ page }) => {
-    // Select Annual Multitrip
-    await page.getByLabel("Annual Multitrip").check();
+    // Select Annual Multitrip and wait for AnnualForm to mount after hydration
+    await expect(async () => {
+      await page.getByLabel("Annual Multitrip").check();
+      await expect(page.getByLabel("Max days per trip")).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 10000 });
 
     // Fill Destination
-    await page.getByLabel("Destination").fill("Fij");
-    await page.getByRole("option", { name: "Fiji" }).click();
+    await selectDestinationOption(page, "Fij", "Fiji");
 
     // Fill Departing
     const today = new Date();
@@ -65,8 +77,12 @@ test.describe("Search / Trip Types", () => {
   });
 
   test("When booking an inbound trip with valid details, then the search results display correctly", async ({ page }) => {
-    // Select Inbound
-    await page.getByLabel("Inbound").check();
+    // Select Inbound and wait for InboundForm to mount after hydration
+    await expect(async () => {
+      await page.getByLabel("Inbound").check();
+      await expect(page.getByLabel("Destination")).toHaveValue("Australia inbound", { timeout: 2000 });
+      await expect(page.getByLabel("Destination")).toBeDisabled();
+    }).toPass({ timeout: 10000 });
 
     // Fill Dates
     const today = new Date();
@@ -92,13 +108,12 @@ test.describe("Search / Trip Types", () => {
 
 test.describe("Promo Code", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
   });
 
   test("When applying a valid promo code, then the discount is successfully applied to the booking", async ({ page }) => {
     await page.getByLabel("Single Trip").check();
-    await page.getByLabel("Destination").fill("New Z");
-    await page.getByRole("option", { name: "New Zealand" }).click();
+    await selectDestinationOption(page, "New Z", "New Zealand");
 
     const today = new Date();
     const depart = today.toISOString().slice(0, 10);
@@ -123,25 +138,28 @@ test.describe("Promo Code", () => {
 
 test.describe("Destination Autocomplete", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
   });
 
   test("When typing characters in the destination input, then the destination autocomplete dropdown displays matching locations", async ({ page }) => {
     await page.getByLabel("Single Trip").check();
-    await page.getByLabel("Destination").fill("New Z");
+    const destination = page.getByLabel("Destination");
+    const listbox = page.getByRole("listbox", { name: "Destination suggestions" });
 
     // Verify dropdown displays matching locations
-    const listbox = page.getByRole("listbox", { name: "Destination suggestions" });
-    await expect(listbox).toBeVisible();
+    await expect(async () => {
+      await destination.clear();
+      await destination.fill("New Z");
+      await expect(listbox).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 10000 });
     await expect(listbox.getByRole("option", { name: "New Zealand" })).toBeVisible();
   });
 
   test("When selecting a location from the destination autocomplete list, then the input is populated with the selected destination", async ({ page }) => {
     await page.getByLabel("Single Trip").check();
-    await page.getByLabel("Destination").fill("New Z");
 
     // Select from dropdown
-    await page.getByRole("option", { name: "New Zealand" }).click();
+    await selectDestinationOption(page, "New Z", "New Zealand");
 
     // Verify input is populated
     await expect(page.getByLabel("Destination")).toHaveValue("New Zealand");
@@ -151,34 +169,45 @@ test.describe("Destination Autocomplete", () => {
 
 test.describe("Quote / Pricing", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
   });
 
-  test("When completing the booking steps, then the final quote matches the expected amount", async ({ page }) => {
-    await page.getByLabel("Single Trip").check();
-    await page.getByLabel("Destination").fill("New Z");
-    await page.getByRole("option", { name: "New Zealand" }).click();
+  test(
+    "When completing the booking steps, then the final quote matches the expected amount",
+    { tag: ["@KAN-7"] },
+    async ({ page }) => {
+      await page.getByLabel("Single Trip").check();
+      const destination = page.getByLabel("Destination");
+      const option = page.getByRole("option", { name: "New Zealand", exact: true });
+      await expect(async () => {
+        await destination.clear();
+        await destination.fill("New Z");
+        await expect(option).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 10000 });
+      await option.click();
+      await expect(destination).toHaveValue("New Zealand");
 
-    const today = new Date();
-    const depart = today.toISOString().slice(0, 10);
-    today.setDate(today.getDate() + 7);
-    const returnDate = today.toISOString().slice(0, 10);
+      const startMs = Date.now();
+      const depart = new Date(startMs).toISOString().slice(0, 10);
+      const returnDate = new Date(startMs + 7 * 86_400_000).toISOString().slice(0, 10);
 
-    await page.getByLabel("Departing").fill(depart);
-    await page.getByLabel("Returning").fill(returnDate);
-    await page.getByLabel("Age of traveller").fill("30");
+      await page.getByLabel("Departing").fill(depart);
+      await page.getByLabel("Returning").fill(returnDate);
+      await page.getByLabel("Age of traveller").fill("30");
 
-    await page.getByRole("button", { name: "Get my quote" }).click();
+      await page.getByRole("button", { name: "Get my quote" }).click();
 
-    // Verify quote amounts are displayed
-    await expect(page.getByRole("heading", { level: 1, name: "Your plan options" })).toBeVisible();
-    
-    // Expected prices (src/lib/pricing.ts): New Zealand is Tier 1, so $10/day with no increase,
-    // and the trip is 8 days inclusive, so Comprehensive = 8 × $10 = $80.00.
-    // Age 30 has no loading, and the default $200 excess has no adjustment.
-    // Essentials is 0.75 and Basic is 0.55 of the Comprehensive price.
-    await expect(page.locator("#plan-comprehensive-price")).toHaveText("$80.00");
-    await expect(page.locator("#plan-essentials-price")).toHaveText("$60.00");
-    await expect(page.locator("#plan-basic-price")).toHaveText("$44.00");
-  });
+      // Verify quote amounts are displayed
+      await expect(page.getByRole("heading", { level: 1, name: "Your plan options" })).toBeVisible();
+      await expect(page.getByLabel("Excess")).toHaveValue("200");
+
+      // Expected prices (src/lib/pricing.ts): New Zealand is Tier 1, so $12/day with no increase,
+      // and the trip is 8 days inclusive, so Comprehensive = 8 × $12 = $96.00.
+      // Age 30 has no loading, and the default $200 excess has no adjustment.
+      // Essentials is 0.75 and Basic is 0.55 of the Comprehensive price.
+      await expect(page.locator("#plan-comprehensive-price")).toHaveText("$96.00");
+      await expect(page.locator("#plan-essentials-price")).toHaveText("$72.00");
+      await expect(page.locator("#plan-basic-price")).toHaveText("$52.80");
+    },
+  );
 });
