@@ -1,9 +1,20 @@
 import { test } from "../fixtures/extend";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+async function selectDestinationOption(page: Page, query: string, optionName: string) {
+  const destination = page.getByLabel("Destination");
+  const option = page.getByRole("option", { name: optionName, exact: true });
+  await expect(async () => {
+    await destination.clear();
+    await destination.fill(query);
+    await expect(option).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 10000 });
+  await option.click();
+}
 
 test.describe("Search / Trip Types", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
   });
 
   test("When booking a single trip with valid details, then the search results display correctly", async ({ page }) => {
@@ -11,8 +22,7 @@ test.describe("Search / Trip Types", () => {
     await page.getByLabel("Single Trip").check();
 
     // Fill Destination
-    await page.getByLabel("Destination").fill("New Z");
-    await page.getByRole("option", { name: "New Zealand" }).click();
+    await selectDestinationOption(page, "New Z", "New Zealand");
 
     // Fill Dates
     const today = new Date();
@@ -36,12 +46,14 @@ test.describe("Search / Trip Types", () => {
   });
 
   test("When booking a multi trip with valid details, then the search results display correctly", async ({ page }) => {
-    // Select Annual Multitrip
-    await page.getByLabel("Annual Multitrip").check();
+    // Select Annual Multitrip and wait for AnnualForm to mount after hydration
+    await expect(async () => {
+      await page.getByLabel("Annual Multitrip").check();
+      await expect(page.getByLabel("Max days per trip")).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 10000 });
 
     // Fill Destination
-    await page.getByLabel("Destination").fill("Fij");
-    await page.getByRole("option", { name: "Fiji" }).click();
+    await selectDestinationOption(page, "Fij", "Fiji");
 
     // Fill Departing
     const today = new Date();
@@ -65,8 +77,12 @@ test.describe("Search / Trip Types", () => {
   });
 
   test("When booking an inbound trip with valid details, then the search results display correctly", async ({ page }) => {
-    // Select Inbound
-    await page.getByLabel("Inbound").check();
+    // Select Inbound and wait for InboundForm to mount after hydration
+    await expect(async () => {
+      await page.getByLabel("Inbound").check();
+      await expect(page.getByLabel("Destination")).toHaveValue("Australia inbound", { timeout: 2000 });
+      await expect(page.getByLabel("Destination")).toBeDisabled();
+    }).toPass({ timeout: 10000 });
 
     // Fill Dates
     const today = new Date();
@@ -92,13 +108,12 @@ test.describe("Search / Trip Types", () => {
 
 test.describe("Promo Code", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
   });
 
   test("When applying a valid promo code, then the discount is successfully applied to the booking", async ({ page }) => {
     await page.getByLabel("Single Trip").check();
-    await page.getByLabel("Destination").fill("New Z");
-    await page.getByRole("option", { name: "New Zealand" }).click();
+    await selectDestinationOption(page, "New Z", "New Zealand");
 
     const today = new Date();
     const depart = today.toISOString().slice(0, 10);
@@ -123,25 +138,28 @@ test.describe("Promo Code", () => {
 
 test.describe("Destination Autocomplete", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
   });
 
   test("When typing characters in the destination input, then the destination autocomplete dropdown displays matching locations", async ({ page }) => {
     await page.getByLabel("Single Trip").check();
-    await page.getByLabel("Destination").fill("New Z");
+    const destination = page.getByLabel("Destination");
+    const listbox = page.getByRole("listbox", { name: "Destination suggestions" });
 
     // Verify dropdown displays matching locations
-    const listbox = page.getByRole("listbox", { name: "Destination suggestions" });
-    await expect(listbox).toBeVisible();
+    await expect(async () => {
+      await destination.clear();
+      await destination.fill("New Z");
+      await expect(listbox).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 10000 });
     await expect(listbox.getByRole("option", { name: "New Zealand" })).toBeVisible();
   });
 
   test("When selecting a location from the destination autocomplete list, then the input is populated with the selected destination", async ({ page }) => {
     await page.getByLabel("Single Trip").check();
-    await page.getByLabel("Destination").fill("New Z");
 
     // Select from dropdown
-    await page.getByRole("option", { name: "New Zealand" }).click();
+    await selectDestinationOption(page, "New Z", "New Zealand");
 
     // Verify input is populated
     await expect(page.getByLabel("Destination")).toHaveValue("New Zealand");
