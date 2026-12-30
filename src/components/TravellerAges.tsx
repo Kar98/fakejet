@@ -8,6 +8,15 @@ interface Props {
   errors: FieldErrors;
 }
 
+/** Drawn rather than typed as "+" and "−", whose height in the button depends on the font. */
+function Icon({ path }: { path: string }) {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  );
+}
+
 /** An age box per traveller, with buttons to add a traveller and to remove the last one added. */
 export default function TravellerAges({ ages, onChange, errors }: Props) {
   // The boxes are too narrow for a message each, so each different message is shown once under them all.
@@ -26,7 +35,7 @@ export default function TravellerAges({ ages, onChange, errors }: Props) {
           disabled={ages.length >= MAX_TRAVELLERS}
           onClick={() => onChange([...ages, ""])}
         >
-          +
+          <Icon path="M5 0v10M0 5h10" />
         </button>
         {ages.length > 1 && (
           <button
@@ -36,7 +45,7 @@ export default function TravellerAges({ ages, onChange, errors }: Props) {
             aria-label="Remove traveller"
             onClick={() => onChange(ages.slice(0, -1))}
           >
-            −
+            <Icon path="M0 5h10" />
           </button>
         )}
       </div>
