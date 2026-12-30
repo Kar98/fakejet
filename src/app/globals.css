@@ -262,9 +262,6 @@ select[aria-invalid="true"] {
   border-radius: 50%;
   background: var(--accent);
   color: #fff;
-  font: inherit;
-  font-weight: 700;
-  line-height: 1;
   cursor: pointer;
 }
 
