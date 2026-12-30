@@ -4,12 +4,16 @@ import { benefitsFor } from "./benefits";
 import { DEFAULT_EXCESS, INBOUND_DESTINATION, promoDiscount, EXCESS_OPTIONS, priceTable, type PricingInput } from "./pricing";
 import type { Country, PlanCode, QuoteRecord, QuoteResponse, QuoteSummary } from "./types";
 
+function agesFor(q: QuoteRecord): number[] {
+  return q.traveller_ages ? (JSON.parse(q.traveller_ages) as number[]) : [q.traveller_age];
+}
+
 export function pricingInputFor(q: QuoteRecord): PricingInput {
   return {
     tripType: q.trip_type,
     startDate: q.start_date,
     endDate: q.end_date,
-    age: q.traveller_age,
+    ages: agesFor(q),
     destination: getCountry(q.destination),
     maxTripDays: q.max_trip_days,
     promoCode: q.promo_code,
@@ -35,7 +39,7 @@ export function toQuoteResponse(q: QuoteRecord): QuoteResponse {
     maxTripDays: q.max_trip_days,
     startDate: q.start_date,
     endDate: q.end_date,
-    age: q.traveller_age,
+    ages: agesFor(q),
     promoCode: q.promo_code ?? null,
     promoDiscountPercent: discountPercent(q.promo_code),
     status: q.status,

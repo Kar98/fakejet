@@ -13,16 +13,35 @@ function isBlank(v: unknown): boolean {
   return v === undefined || v === null || String(v).trim() === "";
 }
 
-function checkAge(age: unknown, errors: FieldErrors) {
-  if (isBlank(age)) {
-    errors["traveller-age"] = "Please enter the traveller's age";
+/** The most travellers one quote can cover. */
+export const MAX_TRAVELLERS = 8;
+
+/** Id (and error key) of a traveller's age box: "traveller-age", then "traveller-age-2", "traveller-age-3"... */
+export function travellerAgeId(index: number): string {
+  return index === 0 ? "traveller-age" : `traveller-age-${index + 1}`;
+}
+
+/** The ages in a quote request, whether sent as `ages` or as a single `age`. */
+export function requestedAges(input: QuoteInput): unknown[] {
+  if (input.ages === undefined || input.ages === null) return [input.age];
+  return Array.isArray(input.ages) ? input.ages : [];
+}
+
+function checkAges(ages: unknown[], errors: FieldErrors) {
+  if (ages.length < 1 || ages.length > MAX_TRAVELLERS) {
+    errors[travellerAgeId(0)] = `Please enter ages for 1 to ${MAX_TRAVELLERS} travellers`;
     return;
   }
-  const s = String(age).trim();
-  const n = Number(s);
-  if (!/^\d+$/.test(s) || n < 0 || n > 99) {
-    errors["traveller-age"] = "Age must be a whole number from 0 to 99";
-  }
+  ages.forEach((age, i) => {
+    if (isBlank(age)) {
+      errors[travellerAgeId(i)] = ages.length > 1 ? "Please enter every traveller's age" : "Please enter the traveller's age";
+      return;
+    }
+    const s = String(age).trim();
+    if (!/^\d+$/.test(s) || Number(s) > 99) {
+      errors[travellerAgeId(i)] = "Age must be a whole number from 0 to 99";
+    }
+  });
 }
 
 function checkDates(
@@ -75,7 +94,7 @@ export function validateQuote(
       errors["trip-type"] = "Please choose a trip type";
       return errors;
   }
-  checkAge(input.age, errors);
+  checkAges(requestedAges(input), errors);
   if (!isBlank(input.promoCode) && promoDiscount(String(input.promoCode)) === null) {
     errors["promo-code"] = "Sorry, that promo code isn't valid";
   }

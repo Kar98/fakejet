@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Field from "./Field";
 import FormFooter from "./FormFooter";
+import TravellerAges from "./TravellerAges";
 import { useQuoteSubmit, type QuoteFormProps } from "./useQuoteSubmit";
 import { INBOUND_DESTINATION } from "@/lib/pricing";
 
@@ -10,7 +11,7 @@ import { INBOUND_DESTINATION } from "@/lib/pricing";
 export default function InboundForm({ onSubmitted }: QuoteFormProps) {
   const [departing, setDeparting] = useState("");
   const [returning, setReturning] = useState("");
-  const [age, setAge] = useState("");
+  const [ages, setAges] = useState([""]);
   const { errors, submitting, submit, promo } = useQuoteSubmit(onSubmitted);
 
   return (
@@ -19,7 +20,7 @@ export default function InboundForm({ onSubmitted }: QuoteFormProps) {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        submit({ tripType: "inbound", departDate: departing, returnDate: returning, age });
+        submit({ tripType: "inbound", departDate: departing, returnDate: returning, ages });
       }}
     >
       <div className="form-grid">
@@ -40,9 +41,7 @@ export default function InboundForm({ onSubmitted }: QuoteFormProps) {
             />
           )}
         </Field>
-        <Field id="traveller-age" label="Age of traveller" error={errors["traveller-age"]}>
-          {(p) => <input {...p} type="text" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value)} />}
-        </Field>
+        <TravellerAges ages={ages} onChange={setAges} errors={errors} />
       </div>
       <FormFooter errors={errors} submitting={submitting} promo={promo} />
     </form>

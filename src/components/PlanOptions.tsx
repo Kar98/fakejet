@@ -156,8 +156,8 @@ function QuoteView({ quote }: { quote: QuoteResponse }) {
             </dd>
           </div>
           <div>
-            <dt>Traveller age</dt>
-            <dd id="summary-age">{quote.age}</dd>
+            <dt>Travellers</dt>
+            <dd id="summary-travellers">{quote.ages.length}</dd>
           </div>
           {quote.promoCode && (
             <div>
